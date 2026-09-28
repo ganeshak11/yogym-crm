@@ -41,25 +41,27 @@ export const Navbar = ({ onOpenAddMember }) => {
     <>
       <header className="navbar-header">
         {/* Brand & Studio Location */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
           <img 
             src={systemConfig.logoUrl} 
             alt="Som YOGYM Logo" 
+            className="navbar-brand-logo"
             style={{
-              height: '42px',
+              height: '38px',
               objectFit: 'contain',
-              borderRadius: '6px'
+              borderRadius: '6px',
+              flexShrink: 0
             }} 
           />
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--blue-primary)', fontWeight: '800' }}>
+              <span style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--blue-primary)', fontWeight: '800', whiteSpace: 'nowrap' }}>
                 Som YOGYM
               </span>
-              <span style={{ width: '4px', height: '4px', borderRadius: '50%', background: 'var(--blue-primary)' }}></span>
-              <span style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: '600' }}>CRM v2.4</span>
+              <span className="navbar-subtitle" style={{ width: '4px', height: '4px', borderRadius: '50%', background: 'var(--blue-primary)' }}></span>
+              <span className="navbar-subtitle" style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: '600' }}>CRM v2.4</span>
             </div>
-            <span style={{ fontSize: '13px', color: 'var(--text-primary)', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <span className="navbar-subtitle" style={{ fontSize: '12.5px', color: 'var(--text-primary)', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
               <MapPin size={12} color="var(--blue-primary)" />
               <span>Mysuru Studio</span>
             </span>
@@ -126,10 +128,11 @@ export const Navbar = ({ onOpenAddMember }) => {
         </div>
 
         {/* Action Controls, Cloud Badge & Role Switcher */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
           {/* Cloud Database Sync Status Pill */}
           <button 
             onClick={() => setIsCloudModalOpen(true)}
+            className="navbar-cloud-pill"
             style={{
               background: isSupabaseConfigured ? 'rgba(240, 253, 244, 0.95)' : 'rgba(254, 243, 199, 0.95)',
               border: `1px solid ${isSupabaseConfigured ? '#86EFAC' : '#FCD34D'}`,
@@ -146,7 +149,7 @@ export const Navbar = ({ onOpenAddMember }) => {
             title={isSupabaseConfigured ? "Supabase Cloud: Active (Click for details)" : "Local Storage Mode (Click to connect Supabase)"}
           >
             <Database size={13} color={isSupabaseConfigured ? '#16A34A' : '#D97706'} />
-            <span style={{ fontSize: '11.5px', fontWeight: '800', color: isSupabaseConfigured ? '#15803D' : '#B45309' }}>
+            <span className="navbar-cloud-text" style={{ fontSize: '11.5px', fontWeight: '800', color: isSupabaseConfigured ? '#15803D' : '#B45309' }}>
               {isSupabaseConfigured ? 'Supabase Live' : 'Local'}
             </span>
           </button>
@@ -154,7 +157,7 @@ export const Navbar = ({ onOpenAddMember }) => {
           {/* Expiry Radar Pill (Desktop/Tablet) */}
           <button 
             onClick={() => setActiveTab('subscriptions')}
-            className="navbar-radar-pill"
+            className="navbar-radar-pill desktop-only"
             style={{
               background: expiringSoonCount > 0 ? 'rgba(239, 246, 255, 0.95)' : 'rgba(255, 255, 255, 0.9)',
               backdropFilter: 'blur(12px)',
@@ -178,7 +181,7 @@ export const Navbar = ({ onOpenAddMember }) => {
           {/* Daily Expiry Scanner Trigger (Desktop) */}
           <button 
             onClick={runDailyExpiryScan}
-            className="btn btn-glass-subtle btn-sm navbar-scanner-btn"
+            className="btn btn-glass-subtle btn-sm navbar-scanner-btn desktop-only"
             title="Scan members now and dispatch automated expiry notices"
             style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '7px 14px' }}
           >
@@ -186,10 +189,10 @@ export const Navbar = ({ onOpenAddMember }) => {
             <span style={{ color: '#0F172A', fontWeight: '700', fontSize: '12px' }}>Scan Expiries</span>
           </button>
 
-          {/* Enroll Member Button */}
+          {/* Enroll Member Button (Desktop) */}
           <button 
             onClick={onOpenAddMember}
-            className="btn btn-glass-primary btn-sm"
+            className="btn btn-glass-primary btn-sm navbar-enroll-btn desktop-only"
             style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '7px 14px' }}
           >
             <Plus size={15} strokeWidth={2.5} />

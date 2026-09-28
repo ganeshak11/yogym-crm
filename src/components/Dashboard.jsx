@@ -78,103 +78,102 @@ export const Dashboard = ({ onOpenAddMember }) => {
       <div 
         className="card-hero" 
         style={{
-          marginBottom: '32px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '24px'
+          marginBottom: '24px'
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '22px' }}>
-          <img 
-            src={systemConfig.logoUrl} 
-            alt="Som YOGYM" 
-            style={{
-              height: '68px',
-              objectFit: 'contain',
-              background: '#FFFFFF',
-              padding: '6px 14px',
-              borderRadius: '10px',
-              boxShadow: '0 4px 14px rgba(15, 23, 42, 0.15)'
-            }}
-          />
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
-              <span 
-                style={{ 
-                  background: 'rgba(255, 255, 255, 0.2)', 
-                  color: '#FFFFFF', 
-                  padding: '3px 10px', 
-                  borderRadius: '999px',
-                  fontSize: '12px',
-                  fontWeight: '700'
-                }}
-              >
-                {currentRole === 'owner' ? 'Owner Portal: Master Som' : 'Staff Terminal: Active'}
-              </span>
-              <span style={{ fontSize: '13px', color: '#DBEAFE', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <MapPin size={13} color="#93C5FD" />
-                <span>Mysuru Flagship Studio</span>
-              </span>
+        <div className="dashboard-hero-content" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '20px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', minWidth: 0 }}>
+            <img 
+              src={systemConfig.logoUrl} 
+              alt="Som YOGYM" 
+              className="dashboard-hero-logo"
+              style={{
+                height: '60px',
+                objectFit: 'contain',
+                background: '#FFFFFF',
+                padding: '6px 12px',
+                borderRadius: '10px',
+                boxShadow: '0 4px 14px rgba(15, 23, 42, 0.15)',
+                flexShrink: 0
+              }}
+            />
+            <div style={{ minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
+                <span 
+                  style={{ 
+                    background: 'rgba(255, 255, 255, 0.2)', 
+                    color: '#FFFFFF', 
+                    padding: '3px 10px', 
+                    borderRadius: '999px',
+                    fontSize: '11.5px',
+                    fontWeight: '700'
+                  }}
+                >
+                  {currentRole === 'owner' ? 'Owner Portal: Master Som' : 'Staff Terminal: Active'}
+                </span>
+                <span style={{ fontSize: '12px', color: '#DBEAFE', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <MapPin size={12} color="#93C5FD" />
+                  <span>Mysuru Flagship</span>
+                </span>
+              </div>
+              <h1 className="dashboard-hero-title" style={{ fontSize: '24px', fontWeight: '800', margin: '4px 0', color: '#FFFFFF', letterSpacing: '-0.01em', wordBreak: 'break-word' }}>
+                Som YOGYM CRM & Communication Engine
+              </h1>
+              <p style={{ fontSize: '13.5px', color: '#E0E7FF', lineHeight: '1.45', margin: 0 }}>
+                Subscription tracking, automated expiry notifications via WhatsApp, and studio analytics.
+              </p>
             </div>
-            <h1 style={{ fontSize: '26px', fontWeight: '800', margin: '4px 0', color: '#FFFFFF', letterSpacing: '-0.01em' }}>
-              Som YOGYM CRM & Communication Engine
-            </h1>
-            <p style={{ fontSize: '14px', color: '#E0E7FF', lineHeight: '1.5' }}>
-              Subscription tracking, automated expiry notifications via WhatsApp (+91 {systemConfig.businessPhone}), and studio analytics.
-            </p>
           </div>
-        </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-          <button 
-            onClick={onOpenAddMember}
-            className="btn btn-glass btn-lg"
-            style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: '8px',
-              padding: '12px 22px',
-              background: '#FFFFFF',
-              color: 'var(--blue-primary)',
-              fontWeight: '800',
-              boxShadow: '0 6px 20px rgba(0, 0, 0, 0.12)'
-            }}
-          >
-            <Plus size={17} strokeWidth={2.5} color="var(--blue-primary)" />
-            <span style={{ color: 'var(--blue-primary)' }}>Enroll Member</span>
-          </button>
+          <div className="dashboard-hero-actions" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <button 
+              onClick={onOpenAddMember}
+              className="btn btn-glass btn-lg btn-enroll"
+              style={{ 
+                display: 'flex', 
+                alignItems: 'center', 
+                gap: '8px',
+                padding: '10px 18px',
+                background: '#FFFFFF',
+                color: 'var(--blue-primary)',
+                fontWeight: '800',
+                boxShadow: '0 6px 20px rgba(0, 0, 0, 0.12)'
+              }}
+            >
+              <Plus size={17} strokeWidth={2.5} color="var(--blue-primary)" />
+              <span style={{ color: 'var(--blue-primary)' }}>Enroll Member</span>
+            </button>
 
-          <button 
-            onClick={runDailyExpiryScan}
-            className="btn btn-glass btn-lg"
-            style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: '9px',
-              padding: '12px 22px',
-              boxShadow: '0 6px 20px rgba(0, 0, 0, 0.15)'
-            }}
-          >
-            <Sparkles size={17} color="#0F172A" />
-            <span style={{ color: '#0F172A', fontWeight: '700' }}>Scan Expiries</span>
-          </button>
-          
-          <button 
-            onClick={() => setActiveTab('broadcasts')}
-            className="btn btn-glass-wa btn-lg"
-            style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: '9px',
-              padding: '12px 22px',
-              boxShadow: '0 6px 20px rgba(37, 211, 102, 0.35)'
-            }}
-          >
-            <Radio size={17} />
-            <span style={{ color: '#FFFFFF', fontWeight: '700' }}>Broadcast</span>
-          </button>
+            <button 
+              onClick={runDailyExpiryScan}
+              className="btn btn-glass btn-lg"
+              style={{ 
+                display: 'flex', 
+                alignItems: 'center', 
+                gap: '8px',
+                padding: '10px 18px',
+                boxShadow: '0 6px 20px rgba(0, 0, 0, 0.15)'
+              }}
+            >
+              <Sparkles size={16} color="#0F172A" />
+              <span style={{ color: '#0F172A', fontWeight: '700' }}>Scan Expiries</span>
+            </button>
+            
+            <button 
+              onClick={() => setActiveTab('broadcasts')}
+              className="btn btn-glass-wa btn-lg"
+              style={{ 
+                display: 'flex', 
+                alignItems: 'center', 
+                gap: '8px',
+                padding: '10px 18px',
+                boxShadow: '0 6px 20px rgba(37, 211, 102, 0.35)'
+              }}
+            >
+              <Radio size={16} />
+              <span style={{ color: '#FFFFFF', fontWeight: '700' }}>Broadcast</span>
+            </button>
+          </div>
         </div>
       </div>
 

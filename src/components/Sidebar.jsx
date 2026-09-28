@@ -111,6 +111,7 @@ export const Sidebar = () => {
 
   return (
     <aside
+      className="desktop-sidebar"
       style={{
         width: '272px',
         background: '#FFFFFF',

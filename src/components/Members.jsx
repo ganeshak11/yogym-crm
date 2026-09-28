@@ -130,9 +130,9 @@ export const Members = ({ onOpenAddMember }) => {
           gap: '16px'
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
           {/* Search Input */}
-          <div style={{ position: 'relative', flex: 1, minWidth: '280px' }}>
+          <div style={{ position: 'relative', flex: '1 1 220px', minWidth: 0, width: '100%' }}>
             <Search 
               size={17} 
               color="var(--text-muted)" 
@@ -141,62 +141,64 @@ export const Members = ({ onOpenAddMember }) => {
             <input 
               type="text"
               className="form-input"
-              style={{ paddingLeft: '42px', height: '44px', fontSize: '14px' }}
-              placeholder="Search member by Name, Phone, Email, or Member ID..."
+              style={{ paddingLeft: '42px', height: '42px', fontSize: '13.5px', width: '100%' }}
+              placeholder="Search by Name, Phone, Email, or ID..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
             />
           </div>
 
-          {/* Program Filter */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '13px', color: 'var(--text-secondary)', fontWeight: '700' }}>Program:</span>
-            <select 
-              className="form-select"
-              style={{ width: 'auto', height: '44px', padding: '6px 14px' }}
-              value={filterProgram}
-              onChange={e => setFilterProgram(e.target.value)}
-            >
-              <option value="ALL">All Programs</option>
-              <option value="Gym">Gym Only</option>
-              <option value="Yoga">Yoga Only</option>
-              <option value="Hybrid">Hybrid Combo</option>
-            </select>
-          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            {/* Program Filter */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: '700' }}>Program:</span>
+              <select 
+                className="form-select"
+                style={{ width: 'auto', height: '42px', padding: '6px 12px', fontSize: '12.5px' }}
+                value={filterProgram}
+                onChange={e => setFilterProgram(e.target.value)}
+              >
+                <option value="ALL">All Programs</option>
+                <option value="Gym">Gym Only</option>
+                <option value="Yoga">Yoga Only</option>
+                <option value="Hybrid">Hybrid Combo</option>
+              </select>
+            </div>
 
-          {/* Status Filter */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '13px', color: 'var(--text-secondary)', fontWeight: '700' }}>Status:</span>
-            <select 
-              className="form-select"
-              style={{ width: 'auto', height: '44px', padding: '6px 14px' }}
-              value={filterStatus}
-              onChange={e => setFilterStatus(e.target.value)}
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="Active">Active Only</option>
-              <option value="EXPIRING">Expiring (Within 7 Days)</option>
-              <option value="Expired">Expired</option>
-              <option value="Grace Period">Grace Period</option>
-              <option value="Frozen">Frozen / Paused</option>
-            </select>
-          </div>
+            {/* Status Filter */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: '700' }}>Status:</span>
+              <select 
+                className="form-select"
+                style={{ width: 'auto', height: '42px', padding: '6px 12px', fontSize: '12.5px' }}
+                value={filterStatus}
+                onChange={e => setFilterStatus(e.target.value)}
+              >
+                <option value="ALL">All Statuses</option>
+                <option value="Active">Active Only</option>
+                <option value="EXPIRING">Expiring (Within 7 Days)</option>
+                <option value="Expired">Expired</option>
+                <option value="Grace Period">Grace Period</option>
+                <option value="Frozen">Frozen / Paused</option>
+              </select>
+            </div>
 
-          {/* Duration Filter */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '13px', color: 'var(--text-secondary)', fontWeight: '700' }}>Duration:</span>
-            <select 
-              className="form-select"
-              style={{ width: 'auto', height: '44px', padding: '6px 14px' }}
-              value={filterDuration}
-              onChange={e => setFilterDuration(e.target.value)}
-            >
-              <option value="ALL">All Durations</option>
-              <option value="1 Month">1 Month</option>
-              <option value="3 Months">3 Months</option>
-              <option value="6 Months">6 Months</option>
-              <option value="12 Months">12 Months</option>
-            </select>
+            {/* Duration Filter */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: '700' }}>Duration:</span>
+              <select 
+                className="form-select"
+                style={{ width: 'auto', height: '42px', padding: '6px 12px', fontSize: '12.5px' }}
+                value={filterDuration}
+                onChange={e => setFilterDuration(e.target.value)}
+              >
+                <option value="ALL">All Durations</option>
+                <option value="1 Month">1 Month</option>
+                <option value="3 Months">3 Months</option>
+                <option value="6 Months">6 Months</option>
+                <option value="12 Months">12 Months</option>
+              </select>
+            </div>
           </div>
         </div>
 
