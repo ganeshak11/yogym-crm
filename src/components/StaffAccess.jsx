@@ -6,14 +6,16 @@ import {
   Lock, 
   Check, 
   X, 
-  Phone,
-  Plus,
-  Trash2,
-  Mail,
-  Calendar,
-  AlertTriangle,
-  Info
+  Phone, 
+  Plus, 
+  Trash2, 
+  Mail, 
+  Calendar, 
+  AlertTriangle, 
+  Info,
+  KeyRound
 } from 'lucide-react';
+import { saveCustomPin, getStoredCustomPins, DEFAULT_CREDENTIALS } from '../lib/security';
 
 export const StaffAccess = () => {
   const { 
@@ -28,6 +30,32 @@ export const StaffAccess = () => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedStaffForView, setSelectedStaffForView] = useState(null);
   const [staffToDelete, setStaffToDelete] = useState(null);
+  const [selectedStaffForPin, setSelectedStaffForPin] = useState(null);
+  const [newPinValue, setNewPinValue] = useState('');
+  const [customPins, setCustomPins] = useState(getStoredCustomPins());
+
+  const getActivePinForStaff = (member) => {
+    const custom = customPins[member.id] || customPins[member.phone];
+    if (custom?.pin) return custom.pin;
+    const def = DEFAULT_CREDENTIALS.find(d => d.id === member.id || d.phone === member.phone);
+    if (def?.pin) return def.pin;
+    return member.roleType === 'owner' ? '1008' : '2024';
+  };
+
+  const handleSavePin = async (e) => {
+    e.preventDefault();
+    if (!newPinValue.trim() || newPinValue.trim().length < 4) {
+      showToast("Security PIN must be at least 4 digits", "Invalid PIN", "warning");
+      return;
+    }
+    const cleanPin = newPinValue.trim();
+    await saveCustomPin(selectedStaffForPin.id, cleanPin);
+    await saveCustomPin(selectedStaffForPin.phone, cleanPin);
+    setCustomPins(getStoredCustomPins());
+    showToast(`Access PIN for ${selectedStaffForPin.name} updated to ${cleanPin}`, "PIN Saved", "green");
+    setSelectedStaffForPin(null);
+    setNewPinValue('');
+  };
 
   // New staff form state
   const [formData, setFormData] = useState({
@@ -242,6 +270,21 @@ export const StaffAccess = () => {
                   <Info size={13} />
                   <span>Contact Details & Info</span>
                 </button>
+
+                {/* Security PIN Button */}
+                {currentRole === 'owner' && (
+                  <button
+                    onClick={() => {
+                      setSelectedStaffForPin(member);
+                      setNewPinValue(getActivePinForStaff(member));
+                    }}
+                    className="btn btn-glass-subtle btn-sm"
+                    style={{ width: '100%', fontSize: '12px', padding: '6px 10px', marginBottom: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                  >
+                    <KeyRound size={13} color="#2563EB" />
+                    <span>PIN: <strong>{getActivePinForStaff(member)}</strong> (Edit)</span>
+                  </button>
+                )}
               </div>
 
               <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: '12px', marginTop: '8px', fontSize: '12px', color: isOwner ? '#2563EB' : '#16A34A', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '5px' }}>
@@ -612,6 +655,90 @@ export const StaffAccess = () => {
                 <span>Confirm Removal</span>
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* MANAGE SECURITY PIN MODAL */}
+      {selectedStaffForPin && (
+        <div className="modal-backdrop">
+          <div className="modal-dialog animate-fade-in" style={{ maxWidth: '440px', padding: '26px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '18px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: '#EFF6FF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <KeyRound size={20} color="#2563EB" />
+                </div>
+                <div>
+                  <h3 style={{ fontSize: '17px', fontWeight: '800', color: '#0F172A' }}>
+                    Staff Security PIN
+                  </h3>
+                  <div style={{ fontSize: '12px', color: '#64748B' }}>
+                    Manage login key for {selectedStaffForPin.name}
+                  </div>
+                </div>
+              </div>
+
+              <button 
+                onClick={() => setSelectedStaffForPin(null)}
+                style={{ background: 'none', border: 'none', color: '#64748B', cursor: 'pointer', padding: '4px' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSavePin}>
+              <div style={{ background: '#F8FAFC', padding: '12px', borderRadius: '10px', border: '1px solid #E2E8F0', marginBottom: '16px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', fontSize: '12.5px' }}>
+                  <span style={{ color: '#64748B' }}>Registered Mobile:</span>
+                  <span style={{ fontWeight: '700', color: '#0F172A', fontFamily: 'var(--font-mono)' }}>+91 {selectedStaffForPin.phone}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', fontSize: '12.5px' }}>
+                  <span style={{ color: '#64748B' }}>Staff Role:</span>
+                  <span style={{ fontWeight: '700', color: '#2563EB' }}>{selectedStaffForPin.role}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px' }}>
+                  <span style={{ color: '#64748B' }}>Active PIN:</span>
+                  <span style={{ fontWeight: '800', color: '#16A34A', fontFamily: 'var(--font-mono)', letterSpacing: '0.1em' }}>{getActivePinForStaff(selectedStaffForPin)}</span>
+                </div>
+              </div>
+
+              <div className="form-group" style={{ marginBottom: '20px' }}>
+                <label className="form-label" style={{ fontWeight: '700' }}>
+                  Set New 4-Digit Security PIN *
+                </label>
+                <input
+                  type="text"
+                  required
+                  maxLength={6}
+                  className="form-input"
+                  style={{ fontSize: '16px', letterSpacing: '0.2em', fontFamily: 'var(--font-mono)', fontWeight: '700', textAlign: 'center' }}
+                  placeholder="e.g. 1008 or 2024"
+                  value={newPinValue}
+                  onChange={e => setNewPinValue(e.target.value.replace(/\D/g, ''))}
+                />
+                <div style={{ fontSize: '11px', color: '#64748B', marginTop: '6px' }}>
+                  Enter a 4 to 6 digit numeric PIN. Staff will use this PIN to log in with their phone number.
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '10px' }}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedStaffForPin(null)}
+                  className="btn btn-glass btn-sm"
+                  style={{ padding: '8px 16px' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-sm"
+                  style={{ padding: '8px 18px', fontWeight: '700' }}
+                >
+                  Save Security PIN
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

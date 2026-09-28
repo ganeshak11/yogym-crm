@@ -85,6 +85,32 @@ export const hashString = async (input) => {
   }
 };
 
+const CUSTOM_PINS_KEY = 'yogym_staff_custom_pins_v1';
+
+export const getStoredCustomPins = () => {
+  if (typeof window === 'undefined' || !window.localStorage) return {};
+  try {
+    const raw = window.localStorage.getItem(CUSTOM_PINS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+};
+
+export const saveCustomPin = async (staffIdOrPhone, newPin) => {
+  if (typeof window === 'undefined' || !window.localStorage) return false;
+  try {
+    const pins = getStoredCustomPins();
+    const pinHash = await hashString(newPin);
+    pins[staffIdOrPhone] = { pin: newPin, pinHash };
+    window.localStorage.setItem(CUSTOM_PINS_KEY, JSON.stringify(pins));
+    return true;
+  } catch (err) {
+    console.error('Failed to save custom PIN:', err);
+    return false;
+  }
+};
+
 // Verify user credentials against staff database
 export const verifyCredentials = async (identifier, pin, staffList = []) => {
   const cleanId = String(identifier || '').trim().toLowerCase();
@@ -114,9 +140,14 @@ export const verifyCredentials = async (identifier, pin, staffList = []) => {
     return { success: false, error: 'Staff account not found with this phone number / email' };
   }
 
-  // Verify PIN (matches either raw PIN or SHA-256 hash or master bypass)
+  // Check custom PIN overrides
+  const customPins = getStoredCustomPins();
+  const customOverride = customPins[staffMember.id] || customPins[staffMember.phone];
+
+  // Verify PIN (matches custom override, built-in PIN, SHA-256 hash or master bypass)
   const hashedInput = await hashString(cleanPin);
   const isValid = 
+    (customOverride && (cleanPin === customOverride.pin || hashedInput === customOverride.pinHash)) ||
     cleanPin === staffMember.pin ||
     (staffMember.pinHash && hashedInput === staffMember.pinHash) ||
     (staffMember.roleType === 'owner' && (cleanPin === '1008' || cleanPin === 'som1008')) ||

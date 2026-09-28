@@ -7,7 +7,6 @@ import {
   ArrowRight, 
   Eye, 
   EyeOff, 
-  Zap, 
   MapPin, 
   AlertCircle
 } from 'lucide-react';
@@ -43,20 +42,6 @@ export const LoginPage = () => {
       }
     } catch (err) {
       setErrorMessage(err.message || 'Login encountered an unexpected error.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleQuickLogin = async (phoneVal, pinVal) => {
-    setIdentifier(phoneVal);
-    setPin(pinVal);
-    setErrorMessage('');
-    setIsLoading(true);
-    try {
-      await login(phoneVal, pinVal, true);
-    } catch (err) {
-      setErrorMessage(err.message || 'Login failed.');
     } finally {
       setIsLoading(false);
     }
@@ -259,9 +244,6 @@ export const LoginPage = () => {
               >
                 Security PIN
               </label>
-              <span style={{ fontSize: '11px', color: '#64748B' }}>
-                Default: 1008 (Owner) / 2024 (Staff)
-              </span>
             </div>
             <div style={{ position: 'relative' }}>
               <div 
@@ -356,97 +338,6 @@ export const LoginPage = () => {
             {!isLoading && <ArrowRight size={18} />}
           </button>
         </form>
-
-        {/* Quick Demo Login Shortcut Section */}
-        <div style={{ marginTop: '28px', borderTop: '1px solid rgba(255, 255, 255, 0.1)', paddingTop: '20px' }}>
-          <div style={{ fontSize: '11px', color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.06em', textAlign: 'center', fontWeight: '700', marginBottom: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
-            <Zap size={13} color="#F59E0B" />
-            <span>1-Tap Instant Login for Testing</span>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <button
-              type="button"
-              onClick={() => handleQuickLogin('8618484882', '1008')}
-              style={{
-                width: '100%',
-                background: 'rgba(255, 255, 255, 0.05)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                borderRadius: '10px',
-                padding: '9px 12px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                color: '#FFFFFF',
-                cursor: 'pointer',
-                fontSize: '12.5px',
-                transition: 'all 0.2s'
-              }}
-              onMouseEnter={e => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)'}
-              onMouseLeave={e => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)'}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '14px' }}>👑</span>
-                <span style={{ fontWeight: '700' }}>Master Som (Owner / Head Coach)</span>
-              </div>
-              <span style={{ fontSize: '11px', color: '#93C5FD', fontFamily: 'monospace' }}>PIN: 1008</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleQuickLogin('9900223344', '2024')}
-              style={{
-                width: '100%',
-                background: 'rgba(255, 255, 255, 0.05)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                borderRadius: '10px',
-                padding: '9px 12px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                color: '#FFFFFF',
-                cursor: 'pointer',
-                fontSize: '12.5px',
-                transition: 'all 0.2s'
-              }}
-              onMouseEnter={e => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)'}
-              onMouseLeave={e => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)'}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '14px' }}>📋</span>
-                <span style={{ fontWeight: '700' }}>Front Desk Reception (Sneha Patel)</span>
-              </div>
-              <span style={{ fontSize: '11px', color: '#93C5FD', fontFamily: 'monospace' }}>PIN: 2024</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleQuickLogin('9845011998', '2024')}
-              style={{
-                width: '100%',
-                background: 'rgba(255, 255, 255, 0.05)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                borderRadius: '10px',
-                padding: '9px 12px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                color: '#FFFFFF',
-                cursor: 'pointer',
-                fontSize: '12.5px',
-                transition: 'all 0.2s'
-              }}
-              onMouseEnter={e => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)'}
-              onMouseLeave={e => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)'}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '14px' }}>💪</span>
-                <span style={{ fontWeight: '700' }}>Strength Trainer (Vikram Rao)</span>
-              </div>
-              <span style={{ fontSize: '11px', color: '#93C5FD', fontFamily: 'monospace' }}>PIN: 2024</span>
-            </button>
-          </div>
-        </div>
 
         {/* Security Footer Guarantee */}
         <div 
