@@ -24,6 +24,11 @@ import {
   mapStaffToDb,
   mapStaffFromDb
 } from '../lib/supabase';
+import { 
+  getActiveSession, 
+  verifyCredentials, 
+  clearSession 
+} from '../lib/security';
 
 const AppContext = createContext();
 
@@ -147,6 +152,8 @@ export const AppProvider = ({ children }) => {
   // Role Access (Owner vs Staff)
   const [currentRole, setCurrentRole] = useState(() => {
     try {
+      const active = getActiveSession();
+      if (active?.user?.roleType) return active.user.roleType;
       const saved = localStorage.getItem(STORAGE_KEYS.CURRENT_ROLE);
       return saved || 'owner';
     } catch {
@@ -214,10 +221,32 @@ export const AppProvider = ({ children }) => {
   // Toast notifications
   const [toast, setToast] = useState(null);
 
+  // Staff Authentication & Session
+  const [session, setSession] = useState(() => getActiveSession());
+  const isAuthenticated = Boolean(session);
+  const currentUser = session?.user || null;
+
   // Cloud Sync State
   const [cloudSyncStatus, setCloudSyncStatus] = useState(isSupabaseConfigured ? 'connecting' : 'offline');
   const [isCloudModalOpen, setIsCloudModalOpen] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
+
+  const login = async (identifier, pin, _rememberMe = true) => {
+    const res = await verifyCredentials(identifier, pin, staff);
+    if (res.success) {
+      setSession(res.session);
+      setCurrentRole(res.session.user.roleType);
+      showToast(`Namaste ${res.session.user.name}! Studio terminal unlocked.`, "Authenticated", "gold");
+      return { success: true };
+    }
+    return res;
+  };
+
+  const logout = () => {
+    clearSession();
+    setSession(null);
+    showToast("Logged out of Som YOGYM CRM safely.", "Session Ended", "blue");
+  };
 
   // Sync to localStorage as fallback cache
   useEffect(() => {
@@ -1033,6 +1062,11 @@ export const AppProvider = ({ children }) => {
       setApiConfig,
       toast,
       showToast,
+      // Authentication & Staff Session
+      isAuthenticated,
+      currentUser,
+      login,
+      logout,
       // Cloud Supabase State
       isSupabaseConfigured,
       cloudSyncStatus,

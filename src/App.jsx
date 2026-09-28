@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
+import { LoginPage } from './components/LoginPage';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
+import { MobileNav } from './components/MobileNav';
 import { Dashboard } from './components/Dashboard';
 import { Members } from './components/Members';
 import { Subscriptions } from './components/Subscriptions';
@@ -19,8 +21,18 @@ import { MemberDetailDrawer } from './components/MemberDetailDrawer';
 import { Toast } from './components/Toast';
 
 const AppContent = () => {
-  const { activeTab } = useApp();
+  const { activeTab, isAuthenticated } = useApp();
   const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
+
+  // Auth Guard: Show Login Page if not authenticated
+  if (!isAuthenticated) {
+    return (
+      <>
+        <LoginPage />
+        <Toast />
+      </>
+    );
+  }
 
   const renderActiveScreen = () => {
     switch (activeTab) {
@@ -48,22 +60,25 @@ const AppContent = () => {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-beige-canvas)' }}>
-      {/* Full-Width Top Navbar (Clean White & Gold Accent) */}
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-canvas)' }}>
+      {/* Full-Width Top Navbar */}
       <Navbar onOpenAddMember={() => setIsAddMemberOpen(true)} />
 
-      {/* Main Layout Area: Distinct Sidebar on Left + Beige Content on Right */}
-      <div style={{ display: 'flex', flex: 1, minHeight: 'calc(100vh - 74px)' }}>
-        {/* Distinct Left Sidebar */}
+      {/* Main Layout Area: Desktop Sidebar on Left + Content on Right */}
+      <div className="layout-body" style={{ display: 'flex', flex: 1, minHeight: 'calc(100vh - 68px)' }}>
+        {/* Desktop Sidebar (hidden on <= 768px via CSS) */}
         <Sidebar />
 
-        {/* Main Workspace Canvas (Luxury Warm Beige) */}
+        {/* Main Workspace Canvas */}
         <div className="main-content" style={{ flex: 1, minWidth: 0, overflowY: 'auto' }}>
           <main style={{ flex: 1 }}>
             {renderActiveScreen()}
           </main>
         </div>
       </div>
+
+      {/* Mobile Bottom Navigation (active only on screens <= 768px) */}
+      <MobileNav />
 
       {/* Global Modals & Drawers */}
       <AddMemberModal 

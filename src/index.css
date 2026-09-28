@@ -543,3 +543,203 @@ p {
   line-height: 1.45;
   word-break: break-word;
 }
+
+/* ==============================================================================
+   MOBILE RESPONSIVENESS & BOTTOM NAVIGATION (SMARTPHONES & TABLETS)
+   ============================================================================== */
+
+.navbar-header {
+  background: #FFFFFF;
+  border-bottom: 1px solid #E2E8F0;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  padding: 12px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+.mobile-bottom-nav {
+  display: none;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@media (max-width: 1024px) {
+  .navbar-gateways {
+    display: none !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .navbar-header {
+    padding: 10px 14px !important;
+  }
+
+  .navbar-radar-pill,
+  .navbar-scanner-btn {
+    display: none !important;
+  }
+
+  .layout-body aside {
+    display: none !important;
+  }
+
+  .main-content {
+    padding-bottom: 84px !important;
+  }
+
+  .page-wrapper {
+    padding: 14px 12px 84px !important;
+  }
+
+  /* Fixed Mobile Bottom Bar */
+  .mobile-bottom-nav {
+    display: flex !important;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 64px;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid #E2E8F0;
+    z-index: 999;
+    justify-content: space-around;
+    align-items: center;
+    padding: 0 6px;
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+  }
+
+  .mobile-nav-item {
+    background: none;
+    border: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    color: #64748B;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 6px 8px;
+    transition: all 0.15s;
+    border-radius: 8px;
+  }
+
+  .mobile-nav-item.active {
+    color: #2563EB;
+    font-weight: 800;
+  }
+
+  .mobile-nav-badge {
+    position: absolute;
+    top: -5px;
+    right: -10px;
+    background: #2563EB;
+    color: white;
+    border-radius: 999px;
+    font-size: 9.5px;
+    padding: 1px 5px;
+    font-weight: 800;
+  }
+
+  .mobile-nav-center-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: -18px;
+  }
+
+  .mobile-nav-center-inner {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 16px rgba(37, 99, 235, 0.35);
+    border: 3px solid #FFFFFF;
+    position: relative;
+  }
+
+  .mobile-center-badge {
+    position: absolute;
+    top: -2px;
+    right: -4px;
+    background: #16A34A;
+    color: white;
+    border: 2px solid white;
+    border-radius: 999px;
+    font-size: 9px;
+    font-weight: 900;
+    padding: 0 4px;
+  }
+
+  .mobile-drawer-sheet {
+    background: #FFFFFF;
+    width: 100%;
+    border-top-left-radius: 20px;
+    border-top-right-radius: 20px;
+    max-height: 85vh;
+    overflow-y: auto;
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.2);
+    animation: slideUp 0.22s ease-out;
+  }
+
+  .mobile-drawer-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: transparent;
+    border: none;
+    width: 100%;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #1E293B;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: left;
+  }
+
+  .mobile-drawer-link.active,
+  .mobile-drawer-link:hover {
+    background: #EFF6FF;
+    color: #1D4ED8;
+  }
+
+  .mobile-badge-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #FEE2E2;
+    color: #DC2626;
+  }
+
+  /* Drawers become full width on mobile */
+  .drawer-panel {
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 20px 16px !important;
+  }
+
+  .modal-dialog {
+    max-width: 100% !important;
+    margin: 12px !important;
+  }
+}
+
