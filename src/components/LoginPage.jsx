@@ -7,16 +7,15 @@ import {
   ArrowRight, 
   Eye, 
   EyeOff, 
-  AlertCircle,
-  KeyRound,
-  CheckCircle2,
-  Mail,
-  X
+  AlertCircle, 
+  KeyRound, 
+  CheckCircle2, 
+  MailCheck
 } from 'lucide-react';
-import { resetPinViaGmail } from '../lib/security';
+import { PasswordResetModal } from './PasswordResetModal';
 
 export const LoginPage = () => {
-  const { login } = useApp();
+  const { login, staff } = useApp();
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -26,13 +25,8 @@ export const LoginPage = () => {
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
 
-  // Reset Credentials modal state
+  // Password Reset Modal state
   const [showResetModal, setShowResetModal] = useState(false);
-  const [resetIdentifier, setResetIdentifier] = useState('');
-  const [resetNewPass, setResetNewPass] = useState('');
-  const [resetConfirmPass, setResetConfirmPass] = useState('');
-  const [resetError, setResetError] = useState('');
-  const [resetLoading, setResetLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e?.preventDefault();
@@ -61,42 +55,11 @@ export const LoginPage = () => {
     }
   };
 
-  const handleResetSubmit = async (e) => {
-    e.preventDefault();
-    setResetError('');
-
-    if (!resetIdentifier.trim()) {
-      setResetError('Please enter your registered user ID, email, or mobile.');
-      return;
-    }
-    if (!resetNewPass.trim() || resetNewPass.trim().length < 6) {
-      setResetError('Security password must be at least 6 characters long.');
-      return;
-    }
-    if (resetNewPass !== resetConfirmPass) {
-      setResetError('The two password entries do not match.');
-      return;
-    }
-
-    setResetLoading(true);
-    try {
-      const res = await resetPinViaGmail(resetIdentifier.trim(), resetNewPass.trim());
-      if (!res.success) {
-        setResetError(res.error || 'Unable to update password for this account.');
-      } else {
-        setSuccessMessage('Password successfully updated. You may now authenticate with your new credentials.');
-        setIdentifier(resetIdentifier.trim());
-        setPassword(resetNewPass.trim());
-        setShowResetModal(false);
-        setResetIdentifier('');
-        setResetNewPass('');
-        setResetConfirmPass('');
-      }
-    } catch (err) {
-      setResetError(err.message || 'Password update failed.');
-    } finally {
-      setResetLoading(false);
-    }
+  const handleResetSuccess = ({ identifier: updatedId, newPassword: updatedPass }) => {
+    setIdentifier(updatedId);
+    setPassword(updatedPass);
+    setSuccessMessage('Password successfully updated and verified via email. You may now authenticate with your new credentials.');
+    setShowResetModal(false);
   };
 
   return (
@@ -144,7 +107,7 @@ export const LoginPage = () => {
         }}
         className="animate-fade-in"
       >
-        {/* Discreet Enterprise Header (No Owner or Staff identities leaked) */}
+        {/* Enterprise Header */}
         <div style={{ textAlign: 'center', marginBottom: '28px' }}>
           <div 
             style={{
@@ -233,7 +196,7 @@ export const LoginPage = () => {
           </div>
         )}
 
-        {/* Anonymous Login Form */}
+        {/* Login Form */}
         <form onSubmit={handleSubmit}>
           {/* Identifier Input */}
           <div style={{ marginBottom: '18px' }}>
@@ -304,8 +267,7 @@ export const LoginPage = () => {
               <button
                 type="button"
                 onClick={() => {
-                  setResetIdentifier(identifier || '');
-                  setResetError('');
+                  setErrorMessage('');
                   setShowResetModal(true);
                 }}
                 style={{
@@ -322,7 +284,7 @@ export const LoginPage = () => {
                 }}
               >
                 <KeyRound size={12} />
-                <span>Reset Credentials</span>
+                <span>Reset via Verified Email</span>
               </button>
             </div>
             <div style={{ position: 'relative' }}>
@@ -418,214 +380,47 @@ export const LoginPage = () => {
         </form>
 
         {/* Security Footer */}
-        <div 
-          style={{ 
-            marginTop: '24px', 
-            textAlign: 'center', 
-            fontSize: '11px', 
-            color: '#64748B', 
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'center', 
-            gap: '6px' 
-          }}
-        >
-          <Shield size={12} color="#22C55E" />
-          <span>TLS 256-Bit Encrypted Internal Connection • Confidential</span>
+        <div style={{ marginTop: '22px', borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '16px' }}>
+          <div 
+            style={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center',
+              gap: '6px',
+              fontSize: '11px', 
+              color: '#94A3B8',
+              marginBottom: '8px'
+            }}
+          >
+            <MailCheck size={13} color="#10B981" />
+            <span>Two-Factor Email Verification Enforced</span>
+          </div>
+
+          <div 
+            style={{ 
+              textAlign: 'center', 
+              fontSize: '10.5px', 
+              color: '#64748B', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center', 
+              gap: '6px' 
+            }}
+          >
+            <Shield size={12} color="#22C55E" />
+            <span>TLS 256-Bit Cryptographic Guard • Confidential Staff Portal</span>
+          </div>
         </div>
       </div>
 
-      {/* DISCREET RECOVERY MODAL */}
-      {showResetModal && (
-        <div 
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0, 0, 0, 0.8)',
-            backdropFilter: 'blur(10px)',
-            WebkitBackdropFilter: 'blur(10px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '16px',
-            zIndex: 9999999
-          }}
-        >
-          <div 
-            style={{
-              width: '100%',
-              maxWidth: '420px',
-              background: '#0F172A',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              borderRadius: '20px',
-              padding: '24px',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.85)',
-              color: '#FFFFFF'
-            }}
-            className="animate-fade-in"
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '18px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'rgba(59, 130, 246, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#60A5FA' }}>
-                  <KeyRound size={18} />
-                </div>
-                <div>
-                  <h3 style={{ fontSize: '15.5px', fontWeight: '800', margin: 0, color: '#FFFFFF' }}>
-                    Internal Credential Recovery
-                  </h3>
-                  <div style={{ fontSize: '11px', color: '#94A3B8' }}>
-                    Configure security password for registered account
-                  </div>
-                </div>
-              </div>
-              <button 
-                type="button"
-                onClick={() => setShowResetModal(false)}
-                style={{ background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer', padding: '4px' }}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            {resetError && (
-              <div 
-                style={{
-                  background: 'rgba(239, 68, 68, 0.12)',
-                  border: '1px solid rgba(239, 68, 68, 0.35)',
-                  borderRadius: '10px',
-                  padding: '8px 12px',
-                  marginBottom: '14px',
-                  color: '#FCA5A5',
-                  fontSize: '12px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px'
-                }}
-              >
-                <AlertCircle size={14} color="#EF4444" style={{ flexShrink: 0 }} />
-                <span>{resetError}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleResetSubmit}>
-              <div style={{ marginBottom: '14px' }}>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', color: '#CBD5E1', marginBottom: '6px' }}>
-                  Registered ID / Corporate Contact
-                </label>
-                <div style={{ position: 'relative' }}>
-                  <Mail size={15} color="#64748B" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
-                  <input 
-                    type="text"
-                    required
-                    value={resetIdentifier}
-                    onChange={e => setResetIdentifier(e.target.value)}
-                    placeholder="Enter registered account identifier"
-                    style={{
-                      width: '100%',
-                      background: 'rgba(30, 41, 59, 0.8)',
-                      border: '1px solid rgba(255, 255, 255, 0.15)',
-                      borderRadius: '10px',
-                      padding: '10px 12px 10px 38px',
-                      color: '#FFFFFF',
-                      fontSize: '13px',
-                      outline: 'none'
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div style={{ marginBottom: '14px' }}>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', color: '#CBD5E1', marginBottom: '6px' }}>
-                  New Security Password (Min 6 Characters)
-                </label>
-                <div style={{ position: 'relative' }}>
-                  <Lock size={15} color="#64748B" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
-                  <input 
-                    type="password"
-                    required
-                    value={resetNewPass}
-                    onChange={e => setResetNewPass(e.target.value)}
-                    placeholder="Enter strong password"
-                    style={{
-                      width: '100%',
-                      background: 'rgba(30, 41, 59, 0.8)',
-                      border: '1px solid rgba(255, 255, 255, 0.15)',
-                      borderRadius: '10px',
-                      padding: '10px 12px 10px 38px',
-                      color: '#FFFFFF',
-                      fontSize: '13px',
-                      outline: 'none'
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div style={{ marginBottom: '18px' }}>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', color: '#CBD5E1', marginBottom: '6px' }}>
-                  Confirm Password
-                </label>
-                <div style={{ position: 'relative' }}>
-                  <Lock size={15} color="#64748B" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
-                  <input 
-                    type="password"
-                    required
-                    value={resetConfirmPass}
-                    onChange={e => setResetConfirmPass(e.target.value)}
-                    placeholder="Re-enter password"
-                    style={{
-                      width: '100%',
-                      background: 'rgba(30, 41, 59, 0.8)',
-                      border: '1px solid rgba(255, 255, 255, 0.15)',
-                      borderRadius: '10px',
-                      padding: '10px 12px 10px 38px',
-                      color: '#FFFFFF',
-                      fontSize: '13px',
-                      outline: 'none'
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', gap: '10px' }}>
-                <button
-                  type="button"
-                  onClick={() => setShowResetModal(false)}
-                  style={{
-                    flex: 1,
-                    background: 'rgba(255, 255, 255, 0.08)',
-                    border: '1px solid rgba(255, 255, 255, 0.15)',
-                    borderRadius: '10px',
-                    padding: '10px',
-                    color: '#94A3B8',
-                    fontSize: '13px',
-                    fontWeight: '700',
-                    cursor: 'pointer'
-                  }}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={resetLoading}
-                  style={{
-                    flex: 2,
-                    background: 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)',
-                    border: 'none',
-                    borderRadius: '10px',
-                    padding: '10px',
-                    color: '#FFFFFF',
-                    fontSize: '13px',
-                    fontWeight: '800',
-                    cursor: resetLoading ? 'not-allowed' : 'pointer'
-                  }}
-                >
-                  {resetLoading ? 'Updating...' : 'Save & Update Password'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* SECURE TWO-FACTOR EMAIL PASSWORD RECOVERY MODAL */}
+      <PasswordResetModal 
+        isOpen={showResetModal}
+        onClose={() => setShowResetModal(false)}
+        initialIdentifier={identifier}
+        staffList={staff}
+        onSuccess={handleResetSuccess}
+      />
     </div>
   );
 };

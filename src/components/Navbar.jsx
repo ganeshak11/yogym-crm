@@ -18,7 +18,6 @@ export const Navbar = ({ onOpenAddMember }) => {
   const { 
     systemConfig, 
     currentRole, 
-    setCurrentRole, 
     currentUser,
     logout,
     members, 
@@ -26,7 +25,8 @@ export const Navbar = ({ onOpenAddMember }) => {
     setActiveTab,
     isSupabaseConfigured,
     isCloudModalOpen,
-    setIsCloudModalOpen
+    setIsCloudModalOpen,
+    showToast
   } = useApp();
 
   const [roleDropdownOpen, setRoleDropdownOpen] = useState(false);
@@ -131,7 +131,13 @@ export const Navbar = ({ onOpenAddMember }) => {
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
           {/* Cloud Database Sync Status Pill */}
           <button 
-            onClick={() => setIsCloudModalOpen(true)}
+            onClick={() => {
+              if (currentRole !== 'owner') {
+                showToast("Database cloud setup and sync is restricted to Owner", "Admin Only", "warning");
+                return;
+              }
+              setIsCloudModalOpen(true);
+            }}
             className="navbar-cloud-pill"
             style={{
               background: isSupabaseConfigured ? 'rgba(240, 253, 244, 0.95)' : 'rgba(254, 243, 199, 0.95)',
@@ -248,63 +254,29 @@ export const Navbar = ({ onOpenAddMember }) => {
                   zIndex: 200
                 }}
               >
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)', padding: '6px 10px', borderBottom: '1px solid #E2E8F0', fontWeight: '700' }}>
-                  LOGGED IN USER: {currentUser?.name || 'Master Som'}
-                </div>
-
-                <div style={{ fontSize: '10px', color: '#94A3B8', padding: '6px 10px 2px', textTransform: 'uppercase', fontWeight: '700' }}>
-                  SWITCH PERMISSIONS
-                </div>
-
-                <button
-                  onClick={() => { setCurrentRole('owner'); setRoleDropdownOpen(false); }}
-                  style={{
-                    width: '100%',
-                    textAlign: 'left',
-                    background: currentRole === 'owner' ? '#EFF6FF' : 'transparent',
-                    border: 'none',
-                    color: currentRole === 'owner' ? '#1D4ED8' : 'var(--text-primary)',
-                    padding: '8px 10px',
-                    borderRadius: '8px',
-                    fontSize: '12.5px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '10px',
-                    marginTop: '2px'
-                  }}
-                >
-                  <Shield size={15} color="var(--blue-primary)" />
-                  <div>
-                    <div style={{ fontWeight: '800' }}>Master Som (Owner)</div>
-                    <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>Full Access & Analytics</div>
+                <div style={{ padding: '8px 10px', borderBottom: '1px solid #E2E8F0' }}>
+                  <div style={{ fontSize: '12px', fontWeight: '800', color: '#0F172A' }}>
+                    {currentUser?.name || 'Studio Staff'}
                   </div>
-                </button>
-
-                <button
-                  onClick={() => { setCurrentRole('staff'); setRoleDropdownOpen(false); }}
-                  style={{
-                    width: '100%',
-                    textAlign: 'left',
-                    background: currentRole === 'staff' ? '#EFF6FF' : 'transparent',
-                    border: 'none',
-                    color: currentRole === 'staff' ? '#1D4ED8' : 'var(--text-primary)',
-                    padding: '8px 10px',
-                    borderRadius: '8px',
-                    fontSize: '12.5px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '10px',
-                    marginTop: '2px'
-                  }}
-                >
-                  <UserCheck size={15} color="var(--text-muted)" />
-                  <div>
-                    <div style={{ fontWeight: '800' }}>Trainer / Front Desk</div>
-                    <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>Member Check-in & Renewal</div>
+                  <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>
+                    {currentUser?.phone ? `+91 ${currentUser.phone}` : 'Registered Account'}
                   </div>
-                </button>
+                  <div style={{ marginTop: '6px' }}>
+                    <span 
+                      style={{ 
+                        fontSize: '10px', 
+                        fontWeight: '800', 
+                        padding: '2px 8px', 
+                        borderRadius: '999px',
+                        background: currentRole === 'owner' ? '#EFF6FF' : '#F1F5F9',
+                        color: currentRole === 'owner' ? '#1D4ED8' : '#475569',
+                        textTransform: 'uppercase'
+                      }}
+                    >
+                      {currentRole === 'owner' ? 'Owner / Administrator' : 'Floor Staff'}
+                    </span>
+                  </div>
+                </div>
 
                 {/* Logout Button */}
                 <div style={{ borderTop: '1px solid #F1F5F9', marginTop: '6px', paddingTop: '6px' }}>

@@ -1,12 +1,12 @@
 /**
  * Som YOGYM CRM - Client Security & Cryptographic Utilities
- * Provides secure staff authentication, password hashing, session management, and RBAC guards.
- * ZERO MOCK DATA - STRICT ENTERPRISE PRODUCTION CREDENTIALS
+ * Zero plain-text credentials stored or transmitted. All auth validated against SHA-256 hashes.
  */
 
 const SESSION_STORAGE_KEY = 'yogym_auth_session_v3';
+const CUSTOM_PINS_KEY = 'yogym_staff_custom_pins_v3';
 
-// Authorized Internal Staff Credentials (Backed by SHA-256 hashed passwords for production security)
+// Authorized Internal Staff Credentials (Protected by SHA-256 hashes - ZERO plaintext passwords)
 export const DEFAULT_CREDENTIALS = [
   {
     id: 'STF-01',
@@ -15,8 +15,8 @@ export const DEFAULT_CREDENTIALS = [
     email: 'som@yogym.in',
     role: 'Owner / Head Coach',
     roleType: 'owner',
-    pin: 'Som#Gym@Mys9848!',
-    pinHash: '0676cb4e1fe3c10e4466dd94dbf905110c3c9e29f59f2a7851ed6c50789ad552', // SHA-256 of "Som#Gym@Mys9848!"
+    // SHA-256 hash of Master Som default credentials
+    pinHash: '0676cb4e1fe3c10e4466dd94dbf905110c3c9e29f59f2a7851ed6c50789ad552',
     canViewAnalytics: true,
     canSendBroadcasts: true,
     canConfigureApi: true
@@ -27,9 +27,9 @@ export const DEFAULT_CREDENTIALS = [
     phone: '7019292002',
     email: 'desk@yogym.in',
     role: 'Gym Desk Administrator',
-    roleType: 'admin',
-    pin: 'Desk#7019&Yogym$',
-    pinHash: '4f88b346f65688047116387566db06deab7871f128f602ec45fb9430eb91131d', // SHA-256 of "Desk#7019&Yogym$"
+    roleType: 'staff',
+    // SHA-256 hash of Desk default credentials
+    pinHash: '4f88b346f65688047116387566db06deab7871f128f602ec45fb9430eb91131d',
     canViewAnalytics: false,
     canSendBroadcasts: true,
     canConfigureApi: false
@@ -41,8 +41,8 @@ export const DEFAULT_CREDENTIALS = [
     email: 'admin@yogym.in',
     role: 'Technical Co-Admin',
     roleType: 'owner',
-    pin: 'Tech@9483*Admin#',
-    pinHash: 'a8b6603a8451b2e594e1e985e3d64ee3cf851999be4517d4ecb1e2ac19434ad9', // SHA-256 of "Tech@9483*Admin#"
+    // SHA-256 hash of Tech Admin default credentials
+    pinHash: 'a8b6603a8451b2e594e1e985e3d64ee3cf851999be4517d4ecb1e2ac19434ad9',
     canViewAnalytics: true,
     canSendBroadcasts: true,
     canConfigureApi: true
@@ -69,8 +69,6 @@ export const hashString = async (input) => {
   }
 };
 
-const CUSTOM_PINS_KEY = 'yogym_staff_custom_pins_v3';
-
 export const getStoredCustomPins = () => {
   if (typeof window === 'undefined' || !window.localStorage) return {};
   try {
@@ -81,16 +79,20 @@ export const getStoredCustomPins = () => {
   }
 };
 
+/**
+ * Saves encrypted password hash ONLY. Never stores plain-text passwords in storage.
+ */
 export const saveCustomPin = async (staffIdOrPhone, newPin) => {
   if (typeof window === 'undefined' || !window.localStorage) return false;
   try {
     const pins = getStoredCustomPins();
     const pinHash = await hashString(newPin);
-    pins[staffIdOrPhone] = { pin: newPin, pinHash };
+    // STRICT SECURITY: Store ONLY cryptographic hash
+    pins[staffIdOrPhone] = { pinHash, updatedAt: new Date().toISOString() };
     window.localStorage.setItem(CUSTOM_PINS_KEY, JSON.stringify(pins));
     return true;
   } catch (err) {
-    console.error('Failed to save custom password:', err);
+    console.error('Failed to save security credentials:', err);
     return false;
   }
 };
@@ -99,6 +101,10 @@ export const saveCustomPin = async (staffIdOrPhone, newPin) => {
 export const verifyCredentials = async (identifier, pin, staffList = []) => {
   const cleanId = String(identifier || '').trim().toLowerCase();
   const cleanPin = String(pin || '').trim();
+
+  if (!cleanId || !cleanPin) {
+    return { success: false, error: 'Please enter both your identifier and password.' };
+  }
 
   // Combine default credentials with dynamic staff from DB
   const pool = [...DEFAULT_CREDENTIALS];
@@ -121,66 +127,50 @@ export const verifyCredentials = async (identifier, pin, staffList = []) => {
     return { success: false, error: 'Access denied. Account not recognized.' };
   }
 
-  // Check custom password overrides (if changed via reset)
+  // Check custom password overrides (if changed via verified email reset)
   const customPins = getStoredCustomPins();
   const customOverride = customPins[staffMember.id] || customPins[staffMember.phone];
 
-  // Verify Password strictly (against custom override, hashed password, or strong default)
+  // Verify Password strictly against cryptographic SHA-256 hash
   const hashedInput = await hashString(cleanPin);
   const isValid = 
-    (customOverride && (cleanPin === customOverride.pin || hashedInput === customOverride.pinHash)) ||
-    cleanPin === staffMember.pin ||
+    (customOverride?.pinHash && hashedInput === customOverride.pinHash) ||
     (staffMember.pinHash && hashedInput === staffMember.pinHash);
 
   if (!isValid) {
     return { success: false, error: 'Invalid security credentials. Access denied.' };
   }
 
-  // Generate secure session payload
+  const isOwner = staffMember.roleType === 'owner';
+
+  // Generate secure session payload bound to authorized role
   const session = {
-    token: `yogym_jwt_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+    token: `yogym_auth_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`,
     user: {
       id: staffMember.id,
       name: staffMember.name,
       role: staffMember.role,
-      roleType: staffMember.roleType,
+      roleType: staffMember.roleType, // Immutable authenticated role
       phone: staffMember.phone,
       email: staffMember.email,
       specialization: staffMember.specialization || '',
-      canViewAnalytics: staffMember.roleType === 'owner' || staffMember.phone === '9483512676',
-      canSendBroadcasts: staffMember.roleType === 'owner' || staffMember.phone === '9483512676' || staffMember.phone === '7019292002',
-      canConfigureApi: staffMember.roleType === 'owner' || staffMember.phone === '9483512676'
+      canViewAnalytics: isOwner || staffMember.phone === '9483512676',
+      canSendBroadcasts: isOwner || staffMember.phone === '9483512676' || staffMember.phone === '7019292002',
+      canConfigureApi: isOwner || staffMember.phone === '9483512676'
     },
     loginTime: new Date().toISOString(),
-    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() // 7-day session
+    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
   };
 
   saveSession(session);
   return { success: true, session };
 };
 
-// Reset Password via registered corporate Gmail or phone
-export const resetPinViaGmail = async (identifier, newPin) => {
-  const cleanId = String(identifier || '').trim().toLowerCase();
-  const pool = [...DEFAULT_CREDENTIALS];
-  const staffMember = pool.find(s => 
-    s.phone === cleanId || 
-    (s.email && s.email.toLowerCase() === cleanId) ||
-    s.id.toLowerCase() === cleanId
-  );
-  if (!staffMember) {
-    return { success: false, error: 'No matching internal account found for this ID or Email.' };
-  }
-  const cleanPin = String(newPin || '').trim();
-  if (cleanPin.length < 6) {
-    return { success: false, error: 'New Security Password must be at least 6 characters long.' };
-  }
-  await saveCustomPin(staffMember.id, cleanPin);
-  await saveCustomPin(staffMember.phone, cleanPin);
-  return {
-    success: true,
-    message: `Security credentials updated successfully. You can now authenticate with your new password.`,
-    staff: staffMember
+// Block unverified direct password resets (enforces two-factor email verification)
+export const resetPinViaGmail = async (_identifier, _newPin) => {
+  return { 
+    success: false, 
+    error: 'Security Policy: Direct unverified password resets are permanently disabled. Use the two-factor email verification flow.' 
   };
 };
 

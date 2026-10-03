@@ -22,7 +22,8 @@ export const Sidebar = () => {
     members, 
     attendance,
     currentRole, 
-    systemConfig 
+    systemConfig,
+    showToast 
   } = useApp();
 
   const expiringCount = members.filter(m => {
@@ -81,8 +82,10 @@ export const Sidebar = () => {
       id: 'broadcasts',
       label: 'Mass Broadcasts',
       icon: Radio,
-      badge: null,
-      adminOnly: false
+      badge: 'Owner',
+      badgeColor: '#1D4ED8',
+      badgeBg: '#EFF6FF',
+      adminOnly: true
     },
     {
       id: 'events_offers',
@@ -104,8 +107,10 @@ export const Sidebar = () => {
       id: 'staff',
       label: 'Staff & Roles (RBAC)',
       icon: ShieldAlert,
-      badge: null,
-      adminOnly: false
+      badge: 'Owner',
+      badgeColor: '#1D4ED8',
+      badgeBg: '#EFF6FF',
+      adminOnly: true
     }
   ];
 
@@ -175,7 +180,13 @@ export const Sidebar = () => {
             return (
               <button
                 key={item.id}
-                onClick={() => setActiveTab(item.id)}
+                onClick={() => {
+                  if (isRestricted) {
+                    showToast(`Access Restricted: "${item.label}" requires Owner authorization.`, "Security Guard", "warning");
+                    return;
+                  }
+                  setActiveTab(item.id);
+                }}
                 style={{
                   width: '100%',
                   display: 'flex',

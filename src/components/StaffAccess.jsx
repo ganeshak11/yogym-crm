@@ -15,15 +15,14 @@ import {
   Info,
   KeyRound
 } from 'lucide-react';
-import { saveCustomPin, getStoredCustomPins, DEFAULT_CREDENTIALS } from '../lib/security';
+import { saveCustomPin, getStoredCustomPins } from '../lib/security';
 
 export const StaffAccess = () => {
   const { 
     staff, 
-    addStaff,
-    removeStaff,
+    addStaff, 
+    removeStaff, 
     currentRole, 
-    setCurrentRole, 
     showToast 
   } = useApp();
 
@@ -32,32 +31,9 @@ export const StaffAccess = () => {
   const [staffToDelete, setStaffToDelete] = useState(null);
   const [selectedStaffForPin, setSelectedStaffForPin] = useState(null);
   const [newPinValue, setNewPinValue] = useState('');
-  const [customPins, setCustomPins] = useState(getStoredCustomPins());
+  const [, setCustomPins] = useState(getStoredCustomPins());
 
-  const getActivePinForStaff = (member) => {
-    const custom = customPins[member.id] || customPins[member.phone];
-    if (custom?.pin) return custom.pin;
-    const def = DEFAULT_CREDENTIALS.find(d => d.id === member.id || d.phone === member.phone);
-    if (def?.pin) return def.pin;
-    return member.roleType === 'owner' ? '1008' : '2024';
-  };
-
-  const handleSavePin = async (e) => {
-    e.preventDefault();
-    if (!newPinValue.trim() || newPinValue.trim().length < 4) {
-      showToast("Security PIN must be at least 4 digits", "Invalid PIN", "warning");
-      return;
-    }
-    const cleanPin = newPinValue.trim();
-    await saveCustomPin(selectedStaffForPin.id, cleanPin);
-    await saveCustomPin(selectedStaffForPin.phone, cleanPin);
-    setCustomPins(getStoredCustomPins());
-    showToast(`Access PIN for ${selectedStaffForPin.name} updated to ${cleanPin}`, "PIN Saved", "green");
-    setSelectedStaffForPin(null);
-    setNewPinValue('');
-  };
-
-  // New staff form state
+  // New staff form state (declared at top level per React Hook rules)
   const [formData, setFormData] = useState({
     name: '',
     role: 'Strength & Conditioning Coach',
@@ -69,6 +45,47 @@ export const StaffAccess = () => {
     batchAssigned: 'Morning Batch (06:00 AM - 10:00 AM)',
     joinedDate: new Date().toISOString().split('T')[0]
   });
+
+  // Strict RBAC Guard: Restrict access to Owner
+  if (currentRole !== 'owner') {
+    return (
+      <div className="page-wrapper animate-fade-in" style={{ padding: '36px', textAlign: 'center' }}>
+        <div style={{ maxWidth: '480px', margin: '40px auto', background: '#FFFFFF', padding: '36px', borderRadius: '20px', border: '1px solid #E2E8F0', boxShadow: 'var(--shadow-sm)' }}>
+          <div style={{ width: '56px', height: '56px', borderRadius: '16px', background: '#FEF2F2', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+            <Lock size={28} color="#EF4444" />
+          </div>
+          <h2 style={{ fontSize: '20px', fontWeight: '800', color: '#0F172A', marginBottom: '8px' }}>
+            Access Restricted
+          </h2>
+          <p style={{ fontSize: '13.5px', color: '#64748B', lineHeight: '1.5', marginBottom: '16px' }}>
+            Staff management, role governance, and security credentials require Owner / Head Coach authorization.
+          </p>
+          <div style={{ fontSize: '12px', color: '#94A3B8' }}>
+            Authenticated Session Role: <strong style={{ color: '#0F172A' }}>Front Desk / Staff</strong>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const handleSavePin = async (e) => {
+    e.preventDefault();
+    const cleanPin = newPinValue.trim();
+    if (!cleanPin || cleanPin.length < 6) {
+      showToast("Security password / PIN must be at least 6 characters", "Validation Error", "warning");
+      return;
+    }
+    if (/^(.)\1+$/.test(cleanPin) || cleanPin === '123456') {
+      showToast("Password is too simple or predictable. Please use a stronger key.", "Weak Password", "warning");
+      return;
+    }
+    await saveCustomPin(selectedStaffForPin.id, cleanPin);
+    await saveCustomPin(selectedStaffForPin.phone, cleanPin);
+    setCustomPins(getStoredCustomPins());
+    showToast(`Access credentials for ${selectedStaffForPin.name} updated successfully`, "Credentials Saved", "green");
+    setSelectedStaffForPin(null);
+    setNewPinValue('');
+  };
 
   const permissions = [
     { module: "Member Search & Directory Lookup", owner: true, staff: true },
@@ -139,22 +156,11 @@ export const StaffAccess = () => {
             <span>Add Team Member</span>
           </button>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#F8FAFC', padding: '4px 8px', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
-            <span style={{ fontSize: '12px', color: '#64748B', fontWeight: '600' }}>Active:</span>
-            <span className={`badge ${currentRole === 'owner' ? 'badge-blue' : 'badge-frozen'}`} style={{ fontSize: '11.5px', padding: '4px 10px' }}>
-              {currentRole === 'owner' ? 'Owner / Admin (Master Som)' : 'Front Desk / Trainer Staff'}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#F8FAFC', padding: '6px 14px', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
+            <span style={{ fontSize: '12px', color: '#64748B', fontWeight: '600' }}>Terminal Mode:</span>
+            <span className="badge badge-blue" style={{ fontSize: '11.5px', padding: '4px 10px' }}>
+              Owner / Admin (Master Som)
             </span>
-            <button
-              onClick={() => {
-                const next = currentRole === 'owner' ? 'staff' : 'owner';
-                setCurrentRole(next);
-                showToast(`Switched perspective to ${next === 'owner' ? 'Owner / Admin' : 'Staff / Trainer'}`, "Role Switched", "blue");
-              }}
-              className="btn btn-glass-subtle btn-sm"
-              style={{ padding: '6px 12px', fontSize: '11.5px' }}
-            >
-              Toggle Perspective
-            </button>
           </div>
         </div>
       </div>
@@ -696,28 +702,32 @@ export const StaffAccess = () => {
                   <span style={{ color: '#64748B' }}>Staff Role:</span>
                   <span style={{ fontWeight: '700', color: '#2563EB' }}>{selectedStaffForPin.role}</span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px' }}>
-                  <span style={{ color: '#64748B' }}>Active PIN:</span>
-                  <span style={{ fontWeight: '800', color: '#16A34A', fontFamily: 'var(--font-mono)', letterSpacing: '0.1em' }}>{getActivePinForStaff(selectedStaffForPin)}</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12.5px' }}>
+                  <span style={{ color: '#64748B' }}>Security Status:</span>
+                  <span style={{ fontWeight: '800', color: '#16A34A', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                    <ShieldCheck size={14} />
+                    <span>SHA-256 Encrypted</span>
+                  </span>
                 </div>
               </div>
 
               <div className="form-group" style={{ marginBottom: '20px' }}>
                 <label className="form-label" style={{ fontWeight: '700' }}>
-                  Set New 4-Digit Security PIN *
+                  Set New Security Password / PIN (Min 6 Characters) *
                 </label>
                 <input
                   type="text"
                   required
-                  maxLength={6}
+                  minLength={6}
+                  maxLength={32}
                   className="form-input"
-                  style={{ fontSize: '16px', letterSpacing: '0.2em', fontFamily: 'var(--font-mono)', fontWeight: '700', textAlign: 'center' }}
-                  placeholder="e.g. 1008 or 2024"
+                  style={{ fontSize: '14px', fontFamily: 'var(--font-mono)', fontWeight: '700', textAlign: 'center' }}
+                  placeholder="Enter strong security password"
                   value={newPinValue}
-                  onChange={e => setNewPinValue(e.target.value.replace(/\D/g, ''))}
+                  onChange={e => setNewPinValue(e.target.value)}
                 />
                 <div style={{ fontSize: '11px', color: '#64748B', marginTop: '6px' }}>
-                  Enter a 4 to 6 digit numeric PIN. Staff will use this PIN to log in with their phone number.
+                  Minimum 6 characters. Staff will use this security credential to log in with their phone number or ID.
                 </div>
               </div>
 

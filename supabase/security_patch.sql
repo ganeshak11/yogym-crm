@@ -23,11 +23,11 @@ CREATE TABLE IF NOT EXISTS public.staff_credentials (
 -- Enable RLS on staff_credentials
 ALTER TABLE public.staff_credentials ENABLE ROW LEVEL SECURITY;
 
--- Only authenticated backend or verified queries can access credentials
-CREATE POLICY "Protect staff credentials" ON public.staff_credentials
+-- Strictly restrict staff_credentials table: ZERO anonymous public read or write access
+CREATE POLICY "Strictly deny public access to staff credentials" ON public.staff_credentials
     FOR ALL
-    USING (true)
-    WITH CHECK (true);
+    USING (auth.role() = 'service_role')
+    WITH CHECK (auth.role() = 'service_role');
 
 -- Seed default credentials (SHA-256 hashes):
 -- Master Som PIN: 1008 -> b78a87d00f68e923e42159ff4eef7bf8f8045610815e612cb7c907106093845b

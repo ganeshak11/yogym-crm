@@ -20,6 +20,7 @@ export const Members = ({ onOpenAddMember }) => {
     setSelectedMemberForRenew, 
     setSelectedMemberForEdit,
     deleteMember,
+    currentRole,
     systemConfig 
   } = useApp();
 
@@ -372,19 +373,21 @@ export const Members = ({ onOpenAddMember }) => {
                           <Edit3 size={14} color="var(--blue-primary)" />
                         </button>
 
-                        {/* Delete */}
-                        <button
-                          onClick={() => {
-                            if (confirm(`Remove member ${m.name}?`)) {
-                              deleteMember(m.id);
-                            }
-                          }}
-                          className="btn btn-danger btn-sm"
-                          style={{ padding: '7px 11px' }}
-                          title="Remove record"
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                        {/* Delete (Owner Only) */}
+                        {currentRole === 'owner' && (
+                          <button
+                            onClick={() => {
+                              if (confirm(`Remove member ${m.name}? This will permanently delete their account and history.`)) {
+                                deleteMember(m.id);
+                              }
+                            }}
+                            className="btn btn-danger btn-sm"
+                            style={{ padding: '7px 11px' }}
+                            title="Remove permanent record (Owner Only)"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

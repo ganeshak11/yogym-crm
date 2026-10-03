@@ -28,7 +28,8 @@ export const MobileNav = () => {
     currentRole,
     runDailyExpiryScan,
     isSupabaseConfigured,
-    setIsCloudModalOpen
+    setIsCloudModalOpen,
+    showToast
   } = useApp();
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -41,7 +42,11 @@ export const MobileNav = () => {
     return s === 'Expiring Soon' || s === 'Expiring Today';
   }).length;
 
-  const handleSelectTab = (tabId) => {
+  const handleSelectTab = (tabId, requiresOwner = false) => {
+    if (requiresOwner && currentRole !== 'owner') {
+      showToast("Access Restricted: Owner authorization required.", "Security Guard", "warning");
+      return;
+    }
     setActiveTab(tabId);
     setIsDrawerOpen(false);
   };
@@ -174,7 +179,14 @@ export const MobileNav = () => {
               </button>
 
               <button
-                onClick={() => { setIsCloudModalOpen(true); setIsDrawerOpen(false); }}
+                onClick={() => {
+                  if (currentRole !== 'owner') {
+                    showToast("Database configuration is restricted to Owner", "Admin Only", "warning");
+                    return;
+                  }
+                  setIsCloudModalOpen(true);
+                  setIsDrawerOpen(false);
+                }}
                 style={{
                   background: isSupabaseConfigured ? '#F0FDF4' : '#FFFBEB',
                   border: `1px solid ${isSupabaseConfigured ? '#BBF7D0' : '#FDE68A'}`,
@@ -208,14 +220,14 @@ export const MobileNav = () => {
               </button>
 
               <button 
-                onClick={() => handleSelectTab('broadcasts')}
+                onClick={() => handleSelectTab('broadcasts', true)}
                 className={`mobile-drawer-link ${activeTab === 'broadcasts' ? 'active' : ''}`}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <Radio size={18} color="#2563EB" />
                   <span>Mass Broadcasts</span>
                 </div>
-                <ChevronRight size={16} color="#94A3B8" />
+                <span className="mobile-badge-pill" style={{ background: '#EFF6FF', color: '#1D4ED8' }}>Owner</span>
               </button>
 
               <button 
@@ -230,7 +242,7 @@ export const MobileNav = () => {
               </button>
 
               <button 
-                onClick={() => handleSelectTab('analytics')}
+                onClick={() => handleSelectTab('analytics', true)}
                 className={`mobile-drawer-link ${activeTab === 'analytics' ? 'active' : ''}`}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -241,14 +253,14 @@ export const MobileNav = () => {
               </button>
 
               <button 
-                onClick={() => handleSelectTab('staff')}
+                onClick={() => handleSelectTab('staff', true)}
                 className={`mobile-drawer-link ${activeTab === 'staff' ? 'active' : ''}`}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <ShieldAlert size={18} color="#64748B" />
                   <span>Staff & Roles (RBAC)</span>
                 </div>
-                <ChevronRight size={16} color="#94A3B8" />
+                <span className="mobile-badge-pill" style={{ background: '#EFF6FF', color: '#1D4ED8' }}>Owner</span>
               </button>
             </div>
 

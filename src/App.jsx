@@ -19,9 +19,50 @@ import { RenewModal } from './components/RenewModal';
 import { WhatsAppChatModal } from './components/WhatsAppChatModal';
 import { MemberDetailDrawer } from './components/MemberDetailDrawer';
 import { Toast } from './components/Toast';
+import { Lock } from 'lucide-react';
+
+const AccessRestrictedFallback = ({ moduleName }) => (
+  <div className="page-wrapper animate-fade-in" style={{ padding: '48px 20px', textAlign: 'center' }}>
+    <div 
+      style={{ 
+        maxWidth: '480px', 
+        margin: '40px auto', 
+        background: '#FFFFFF', 
+        padding: '36px', 
+        borderRadius: '20px', 
+        border: '1px solid #E2E8F0', 
+        boxShadow: '0 4px 20px rgba(15, 23, 42, 0.05)' 
+      }}
+    >
+      <div 
+        style={{ 
+          width: '56px', 
+          height: '56px', 
+          borderRadius: '16px', 
+          background: '#FEF2F2', 
+          display: 'flex', 
+          alignItems: 'center', 
+          justifyContent: 'center', 
+          margin: '0 auto 16px' 
+        }}
+      >
+        <Lock size={28} color="#EF4444" />
+      </div>
+      <h2 style={{ fontSize: '20px', fontWeight: '800', color: '#0F172A', marginBottom: '8px' }}>
+        Access Restricted
+      </h2>
+      <p style={{ fontSize: '13.5px', color: '#64748B', lineHeight: '1.5', marginBottom: '16px' }}>
+        The <strong>{moduleName}</strong> module is classified for Owner / Super Administrator access only. Your current staff session does not have clearance.
+      </p>
+      <div style={{ fontSize: '12px', color: '#94A3B8' }}>
+        Role Clearance: <strong style={{ color: '#0F172A' }}>Operational Floor Staff</strong>
+      </div>
+    </div>
+  </div>
+);
 
 const AppContent = () => {
-  const { activeTab, isAuthenticated } = useApp();
+  const { activeTab, isAuthenticated, currentRole } = useApp();
   const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
 
   // Auth Guard: Show Login Page if not authenticated
@@ -47,13 +88,13 @@ const AppContent = () => {
       case 'whatsapp':
         return <WhatsAppCRM />;
       case 'broadcasts':
-        return <Broadcasts />;
+        return currentRole === 'owner' ? <Broadcasts /> : <AccessRestrictedFallback moduleName="Mass WhatsApp Broadcasts" />;
       case 'events_offers':
         return <EventsOffers />;
       case 'analytics':
-        return <Analytics />;
+        return currentRole === 'owner' ? <Analytics /> : <AccessRestrictedFallback moduleName="Business Analytics" />;
       case 'staff':
-        return <StaffAccess />;
+        return currentRole === 'owner' ? <StaffAccess /> : <AccessRestrictedFallback moduleName="Staff & Roles (RBAC)" />;
       default:
         return <Dashboard onOpenAddMember={() => setIsAddMemberOpen(true)} />;
     }

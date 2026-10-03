@@ -10,14 +10,9 @@ import {
   Compass, 
   ArrowUpRight,
   ArrowDownRight,
-  Calendar,
-  Download,
-  Users,
-  CheckCircle2,
   FileText,
   X,
-  HelpCircle,
-  Activity
+  HelpCircle
 } from 'lucide-react';
 
 export const Analytics = () => {

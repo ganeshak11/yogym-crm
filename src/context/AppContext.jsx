@@ -175,15 +175,14 @@ export const AppProvider = ({ children }) => {
     }
   });
 
-  // Role Access (Owner vs Staff)
+  // Role Access (Owner vs Staff) - Strictly bound to verified active session (Principle of Least Privilege)
   const [currentRole, setCurrentRole] = useState(() => {
     try {
       const active = getActiveSession();
       if (active?.user?.roleType) return active.user.roleType;
-      const saved = localStorage.getItem(STORAGE_KEYS.CURRENT_ROLE);
-      return saved || 'owner';
+      return 'staff';
     } catch {
-      return 'owner';
+      return 'staff';
     }
   });
 
@@ -271,6 +270,12 @@ export const AppProvider = ({ children }) => {
   const logout = () => {
     clearSession();
     setSession(null);
+    setCurrentRole('staff');
+    try {
+      localStorage.removeItem(STORAGE_KEYS.CURRENT_ROLE);
+    } catch {
+      // ignore
+    }
     showToast("Logged out of Som YOGYM CRM safely.", "Session Ended", "blue");
   };
 
@@ -526,8 +531,12 @@ export const AppProvider = ({ children }) => {
     showToast("Member profile updated successfully", "Updated", "blue");
   };
 
-  // Delete Member
+  // Delete Member (Strictly restricted to Owner)
   const deleteMember = (id) => {
+    if (currentRole !== 'owner') {
+      showToast("Access Restricted: Only Owner / Head Coach can permanently delete member records.", "Permission Denied", "warning");
+      return false;
+    }
     const target = members.find(m => m.id === id);
     setMembers(prev => prev.filter(m => m.id !== id));
 
@@ -540,6 +549,7 @@ export const AppProvider = ({ children }) => {
     showToast(`Member ${target?.name || id} removed from records`, "Deleted", "warning");
     if (selectedMemberForDetail?.id === id) setSelectedMemberForDetail(null);
     if (selectedMemberForChat?.id === id) setSelectedMemberForChat(null);
+    return true;
   };
 
   // Quick Renew Subscription (ZERO PAYMENTS!)
