@@ -130,8 +130,8 @@ export const Broadcasts = () => {
 
       <div className="grid grid-cols-3 gap-6">
         {/* Left 2 Columns: Broadcast Composer */}
-        <div style={{ gridColumn: 'span 2' }}>
-          <div className="card" style={{ marginBottom: '20px', padding: '28px' }}>
+        <div className="dashboard-radar-col">
+          <div className="card" style={{ marginBottom: '20px', padding: '24px' }}>
             <h3 style={{ fontSize: '18px', fontWeight: '800', color: 'var(--text-primary)', marginBottom: '18px' }}>
               Step 1: Choose Target Audience Segment
             </h3>

@@ -281,9 +281,9 @@ export const Dashboard = ({ onOpenAddMember }) => {
       {/* Main Grid: Urgent Expiry Radar + WhatsApp Notification Stream */}
       <div className="grid grid-cols-3 gap-6" style={{ marginBottom: '32px' }}>
         {/* Left Column (2 cols): Urgent Expiry Radar */}
-        <div style={{ gridColumn: 'span 2' }}>
-          <div className="card" style={{ height: '100%', padding: '28px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '22px' }}>
+        <div className="dashboard-radar-col">
+          <div className="card" style={{ height: '100%', padding: '24px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '22px', flexWrap: 'wrap', gap: '10px' }}>
               <div>
                 <h3 style={{ fontSize: '18px', fontWeight: '700', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <Clock size={20} color="var(--blue-primary)" />
@@ -314,15 +314,16 @@ export const Dashboard = ({ onOpenAddMember }) => {
                         background: '#FFFFFF',
                         border: '1px solid #E2E8F0',
                         borderRadius: '12px',
-                        padding: '16px 20px',
+                        padding: '14px 18px',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        gap: '16px',
+                        gap: '12px',
+                        flexWrap: 'wrap',
                         boxShadow: 'var(--shadow-xs)'
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
                         <div 
                           style={{
                             width: '42px',
@@ -341,11 +342,11 @@ export const Dashboard = ({ onOpenAddMember }) => {
                           {m.name.charAt(0)}
                         </div>
 
-                        <div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                             <span 
                               onClick={() => setSelectedMemberForDetail(m)}
-                              style={{ fontWeight: '700', fontSize: '15px', color: 'var(--text-primary)', cursor: 'pointer' }}
+                              style={{ fontWeight: '700', fontSize: '14.5px', color: 'var(--text-primary)', cursor: 'pointer' }}
                             >
                               {m.name}
                             </span>
@@ -353,7 +354,7 @@ export const Dashboard = ({ onOpenAddMember }) => {
                               {m.program}
                             </span>
                           </div>
-                          <div style={{ fontSize: '12.5px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '8px', marginTop: '2px' }}>
+                          <div style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px', flexWrap: 'wrap' }}>
                             <span style={{ fontFamily: 'var(--font-mono)' }}>+91 {m.phone}</span>
                             <span>•</span>
                             <span>Expires: <strong style={{ color: 'var(--text-primary)' }}>{formatDateDMY(m.endDate)}</strong></span>
@@ -361,7 +362,7 @@ export const Dashboard = ({ onOpenAddMember }) => {
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                         <span 
                           style={{ 
                             fontSize: '12px', 

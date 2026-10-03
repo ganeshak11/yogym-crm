@@ -125,15 +125,15 @@ export const Subscriptions = () => {
         </div>
       </div>
 
-      {/* Filter Tabs by Lifecycle Stage */}
+      {/* Filter Tabs by Lifecycle Stage (Horizontal Scroll on Mobile) */}
       <div 
+        className="horizontal-scroll-tabs"
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: '10px',
-          overflowX: 'auto',
-          paddingBottom: '14px',
-          marginBottom: '28px'
+          gap: '8px',
+          paddingBottom: '12px',
+          marginBottom: '24px'
         }}
       >
         <button

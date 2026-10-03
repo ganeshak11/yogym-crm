@@ -11,7 +11,8 @@ import {
   ShieldCheck, 
   Search, 
   Check, 
-  Layers
+  Layers,
+  ArrowLeft
 } from 'lucide-react';
 
 export const WhatsAppCRM = () => {
@@ -28,6 +29,7 @@ export const WhatsAppCRM = () => {
 
   const [activeSubTab, setActiveSubTab] = useState('simulator'); // 'simulator' | 'templates' | 'api_settings'
   const [selectedMemberId, setSelectedMemberId] = useState(members[0]?.id || null);
+  const [mobileView, setMobileView] = useState('list'); // 'list' | 'chat'
   const [messageInput, setMessageInput] = useState('');
   const [searchMember, setSearchMember] = useState('');
 
@@ -137,34 +139,11 @@ export const WhatsAppCRM = () => {
         </button>
       </div>
 
-      {/* TAB 1: INTERACTIVE CHAT SIMULATOR (COMPACT 1ST-SCREEN FIT) */}
+      {/* TAB 1: INTERACTIVE CHAT SIMULATOR (RESPONSIVE SPLIT SCREEN) */}
       {activeSubTab === 'simulator' && (
-        <div 
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '320px 1fr',
-            gap: '16px',
-            background: '#FFFFFF',
-            border: '1px solid #E2E8F0',
-            borderRadius: '16px',
-            overflow: 'hidden',
-            height: 'calc(100vh - 215px)',
-            minHeight: '480px',
-            maxHeight: '540px',
-            boxShadow: '0 4px 16px rgba(15, 23, 42, 0.05)'
-          }}
-        >
+        <div className="whatsapp-crm-grid">
           {/* Member List Panel */}
-          <div 
-            style={{
-              background: '#F8FAFC',
-              borderRight: '1px solid #E2E8F0',
-              display: 'flex',
-              flexDirection: 'column',
-              height: '100%',
-              minHeight: 0
-            }}
-          >
+          <div className={`whatsapp-panel-list ${mobileView === 'chat' ? 'whatsapp-hide-mobile' : ''}`}>
             {/* Search Input */}
             <div style={{ padding: '12px', borderBottom: '1px solid #E2E8F0', background: '#FFFFFF' }}>
               <div style={{ position: 'relative' }}>
@@ -190,7 +169,10 @@ export const WhatsAppCRM = () => {
                 return (
                   <div
                     key={m.id}
-                    onClick={() => setSelectedMemberId(m.id)}
+                    onClick={() => {
+                      setSelectedMemberId(m.id);
+                      setMobileView('chat');
+                    }}
                     style={{
                       padding: '10px 14px',
                       borderBottom: '1px solid #E2E8F0',
@@ -227,38 +209,60 @@ export const WhatsAppCRM = () => {
           </div>
 
           {/* Active Conversation & Simulator */}
-          <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, background: '#0B141A' }}>
+          <div className={`whatsapp-panel-chat ${mobileView === 'list' ? 'whatsapp-hide-mobile' : ''}`}>
             {selectedMember ? (
               <>
                 {/* Chat Header */}
                 <div 
                   style={{
                     background: '#202C33',
-                    padding: '10px 18px',
+                    padding: '10px 14px',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    borderBottom: '1px solid rgba(255,255,255,0.08)'
+                    borderBottom: '1px solid rgba(255,255,255,0.08)',
+                    gap: '8px'
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: '#128C7E', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800', color: '#FFFFFF', fontSize: '14px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                    {/* Mobile Back Button */}
+                    <button
+                      type="button"
+                      onClick={() => setMobileView('list')}
+                      className="mobile-only"
+                      style={{
+                        background: 'rgba(255,255,255,0.12)',
+                        border: 'none',
+                        color: '#FFFFFF',
+                        borderRadius: '6px',
+                        padding: '6px 8px',
+                        cursor: 'pointer',
+                        display: 'none',
+                        alignItems: 'center'
+                      }}
+                      title="Back to contacts list"
+                    >
+                      <ArrowLeft size={16} />
+                    </button>
+
+                    <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: '#128C7E', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800', color: '#FFFFFF', fontSize: '14px', flexShrink: 0 }}>
                       {selectedMember.name.charAt(0)}
                     </div>
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span style={{ fontSize: '14.5px', fontWeight: '700', color: '#E9EDEF' }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <span style={{ fontSize: '14px', fontWeight: '700', color: '#E9EDEF', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {selectedMember.name}
                         </span>
-                        <span className="badge badge-blue" style={{ fontSize: '10px', padding: '1px 6px' }}>
+                        <span className="badge badge-blue" style={{ fontSize: '9px', padding: '1px 5px' }}>
                           {selectedMember.program}
                         </span>
                       </div>
-                      <div style={{ fontSize: '11px', color: '#8696A0' }}>
-                        WhatsApp: +91 {selectedMember.phone} | Desk: <strong style={{ color: '#25D366' }}>+91 {systemConfig.businessPhone}</strong>
+                      <div style={{ fontSize: '10.5px', color: '#8696A0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        +91 {selectedMember.phone}
                       </div>
                     </div>
                   </div>
+
 
                   <a 
                     href={`https://wa.me/91${selectedMember.phone}?text=${encodeURIComponent(messageInput || `Namaste ${selectedMember.name} from Som YOGYM!`)}`}

@@ -103,8 +103,9 @@ export const EventsOffers = () => {
         </button>
       </div>
 
-      {/* Tabs (iPhone Glass Style) */}
+      {/* Tabs (Horizontal Scroll on Mobile) */}
       <div 
+        className="horizontal-scroll-tabs"
         style={{
           display: 'flex',
           alignItems: 'center',

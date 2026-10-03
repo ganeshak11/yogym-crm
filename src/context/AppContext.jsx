@@ -32,16 +32,42 @@ import {
 
 const AppContext = createContext();
 
+// Production Storage Keys (Clean production slate, zero mock data)
 const STORAGE_KEYS = {
-  MEMBERS: 'yogym_crm_members_v1',
-  EVENTS: 'yogym_crm_events_v1',
-  OFFERS: 'yogym_crm_offers_v1',
-  CURRENT_ROLE: 'yogym_crm_role_v1',
-  API_CONFIG: 'yogym_crm_apiconfig_v1',
-  GLOBAL_CHAT: 'yogym_crm_chat_log_v1',
-  STAFF: 'yogym_crm_staff_v1',
-  ATTENDANCE: 'yogym_crm_attendance_v1'
+  MEMBERS: 'yogym_crm_members_prod_v4',
+  EVENTS: 'yogym_crm_events_prod_v4',
+  OFFERS: 'yogym_crm_offers_prod_v4',
+  CURRENT_ROLE: 'yogym_crm_role_prod_v4',
+  API_CONFIG: 'yogym_crm_apiconfig_prod_v4',
+  GLOBAL_CHAT: 'yogym_crm_chat_log_prod_v4',
+  STAFF: 'yogym_crm_staff_prod_v4',
+  ATTENDANCE: 'yogym_crm_attendance_prod_v4'
 };
+
+// Purge legacy mock data from browser storage if present
+if (typeof window !== 'undefined' && window.localStorage) {
+  try {
+    const legacyKeys = [
+      'yogym_crm_members_v1', 
+      'yogym_crm_attendance_v1', 
+      'yogym_crm_members_v2', 
+      'yogym_crm_attendance_v2',
+      'yogym_crm_members_prod_v1',
+      'yogym_crm_members_prod_v2',
+      'yogym_crm_members_prod_v3',
+      'yogym_crm_attendance_prod_v1',
+      'yogym_crm_attendance_prod_v2',
+      'yogym_crm_attendance_prod_v3',
+      'yogym_crm_staff_v1',
+      'yogym_crm_staff_v2',
+      'yogym_staff_custom_pins_v1',
+      'yogym_staff_custom_pins_v2'
+    ];
+    legacyKeys.forEach(k => window.localStorage.removeItem(k));
+  } catch (e) {
+    console.warn('Storage purge skipped:', e);
+  }
+}
 
 // Helper: Calculate days difference between two dates
 export const calculateDaysRemaining = (endDateStr) => {

@@ -97,7 +97,7 @@ export const Members = ({ onOpenAddMember }) => {
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
           <button 
             onClick={exportToCSV}
             className="btn btn-glass btn-sm"
@@ -148,13 +148,13 @@ export const Members = ({ onOpenAddMember }) => {
             />
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', width: '100%' }}>
             {/* Program Filter */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: '700' }}>Program:</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flex: '1 1 auto' }}>
+              <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: '700', whiteSpace: 'nowrap' }}>Program:</span>
               <select 
                 className="form-select"
-                style={{ width: 'auto', height: '42px', padding: '6px 12px', fontSize: '12.5px' }}
+                style={{ width: '100%', minWidth: '120px', height: '42px', padding: '6px 12px', fontSize: '12.5px' }}
                 value={filterProgram}
                 onChange={e => setFilterProgram(e.target.value)}
               >
@@ -166,11 +166,11 @@ export const Members = ({ onOpenAddMember }) => {
             </div>
 
             {/* Status Filter */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: '700' }}>Status:</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flex: '1 1 auto' }}>
+              <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: '700', whiteSpace: 'nowrap' }}>Status:</span>
               <select 
                 className="form-select"
-                style={{ width: 'auto', height: '42px', padding: '6px 12px', fontSize: '12.5px' }}
+                style={{ width: '100%', minWidth: '120px', height: '42px', padding: '6px 12px', fontSize: '12.5px' }}
                 value={filterStatus}
                 onChange={e => setFilterStatus(e.target.value)}
               >
@@ -184,11 +184,11 @@ export const Members = ({ onOpenAddMember }) => {
             </div>
 
             {/* Duration Filter */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: '700' }}>Duration:</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flex: '1 1 auto' }}>
+              <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: '700', whiteSpace: 'nowrap' }}>Duration:</span>
               <select 
                 className="form-select"
-                style={{ width: 'auto', height: '42px', padding: '6px 12px', fontSize: '12.5px' }}
+                style={{ width: '100%', minWidth: '120px', height: '42px', padding: '6px 12px', fontSize: '12.5px' }}
                 value={filterDuration}
                 onChange={e => setFilterDuration(e.target.value)}
               >
@@ -203,7 +203,7 @@ export const Members = ({ onOpenAddMember }) => {
         </div>
 
         {/* Results Counter and Active Filter Pills */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '13px', color: 'var(--text-muted)', borderTop: '1px solid var(--border-subtle)', paddingTop: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '13px', color: 'var(--text-muted)', borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', flexWrap: 'wrap', gap: '8px' }}>
           <div>
             Showing <strong style={{ color: 'var(--text-primary)' }}>{filteredMembers.length}</strong> of {members.length} total members
           </div>

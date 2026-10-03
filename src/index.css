@@ -458,7 +458,7 @@ p {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 9999;
+  z-index: 2000000 !important;
   padding: 24px;
   animation: fadeIn 0.15s ease-out;
 }
@@ -481,7 +481,7 @@ p {
   inset: 0;
   background: rgba(15, 23, 42, 0.4);
   backdrop-filter: blur(4px);
-  z-index: 9998;
+  z-index: 2000000 !important;
   display: flex;
   justify-content: flex-end;
 }
@@ -905,3 +905,229 @@ p {
   }
 }
 
+/* ==============================================================================
+   RESPONSIVE CHARTS, HORIZONTAL TABS & MOBILE HELPERS
+   ============================================================================== */
+.chart-scroll-container {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 8px;
+}
+
+.chart-scroll-track {
+  min-width: 100%;
+  display: flex;
+}
+
+@media (max-width: 768px) {
+  .chart-scroll-track-12m {
+    min-width: 620px !important;
+  }
+  .chart-scroll-track-6m {
+    min-width: 440px !important;
+  }
+  .chart-swipe-hint {
+    display: inline-flex !important;
+  }
+}
+
+.chart-swipe-hint {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #2563EB;
+  background: #EFF6FF;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #BFDBFE;
+  margin-top: 8px;
+}
+
+/* Touch-friendly horizontal tab lists */
+.horizontal-scroll-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+
+.horizontal-scroll-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+/* Responsive Grid Adjustments */
+@media (max-width: 640px) {
+  .metric-card-val {
+    font-size: 26px !important;
+  }
+  .page-title {
+    font-size: 20px !important;
+  }
+  .page-subtitle {
+    font-size: 12.5px !important;
+  }
+}
+
+/* WhatsApp CRM Mobile Split Layout */
+.whatsapp-crm-grid {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 16px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 16px;
+  overflow: hidden;
+  height: calc(100vh - 215px);
+  min-height: 480px;
+  max-height: 540px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+}
+
+.whatsapp-panel-list {
+  background: #F8FAFC;
+  border-right: 1px solid #E2E8F0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.whatsapp-panel-chat {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: #0B141A;
+}
+
+@media (max-width: 768px) {
+  .whatsapp-crm-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    height: auto !important;
+    min-height: calc(100vh - 210px) !important;
+    max-height: none !important;
+  }
+
+  .whatsapp-panel-list,
+  .whatsapp-panel-chat {
+    width: 100% !important;
+    height: calc(100vh - 210px) !important;
+    border-right: none !important;
+  }
+
+  .whatsapp-hide-mobile {
+    display: none !important;
+  }
+}
+
+.dashboard-radar-col {
+  grid-column: span 2;
+}
+
+@media (max-width: 1024px) {
+  .dashboard-radar-col {
+    grid-column: span 1 !important;
+  }
+}
+
+/* ==============================================================================
+   PRINT & PDF DOWNLOAD STYLESHEET (A4 PORTRAIT)
+   ============================================================================== */
+@media print {
+  body, html {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    font-size: 11pt !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+  }
+
+  @page {
+    size: A4 portrait;
+    margin: 14mm 10mm 14mm 10mm;
+  }
+
+  /* Hide app chrome */
+  header,
+  nav,
+  aside,
+  .navbar-header,
+  .mobile-bottom-nav,
+  .desktop-sidebar,
+  .no-print,
+  .btn,
+  button,
+  .toast-container,
+  .modal-backdrop:not(.has-print-content) {
+    display: none !important;
+  }
+
+  /* Unset modal backdrop constraints for clean page flow */
+  .modal-backdrop.has-print-content {
+    position: static !important;
+    background: #FFFFFF !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    display: block !important;
+  }
+
+  .modal-dialog.printable-modal {
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    background: #FFFFFF !important;
+  }
+
+  .printable-report-area {
+    display: block !important;
+    width: 100% !important;
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .printable-report-area * {
+    color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .report-page-break-avoid {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .report-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  .report-table th,
+  .report-table td {
+    border: 1px solid #CBD5E1 !important;
+    padding: 6px 8px !important;
+    font-size: 10pt !important;
+  }
+
+  .report-table th {
+    background-color: #F1F5F9 !important;
+    font-weight: 700 !important;
+  }
+}

@@ -298,33 +298,33 @@ export const Attendance = () => {
       {/* Main Roster & Tabs */}
       <div className="card" style={{ padding: '24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px', flexWrap: 'wrap', gap: '14px', borderBottom: '1px solid #E2E8F0', paddingBottom: '16px' }}>
-          {/* Sub-Tabs */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          {/* Sub-Tabs (Horizontal Scroll on Mobile) */}
+          <div className="horizontal-scroll-tabs" style={{ gap: '8px', minWidth: 0, flex: '1 1 auto' }}>
             <button 
               onClick={() => setActiveTab('today')}
               className={`btn ${activeTab === 'today' ? 'btn-glass-primary' : 'btn-glass-subtle'} btn-sm`}
-              style={{ padding: '7px 16px' }}
+              style={{ padding: '7px 14px', whiteSpace: 'nowrap' }}
             >
               <span>Today's Check-Ins ({todayAttendance.length})</span>
             </button>
             <button 
               onClick={() => setActiveTab('unmarked')}
               className={`btn ${activeTab === 'unmarked' ? 'btn-glass-primary' : 'btn-glass-subtle'} btn-sm`}
-              style={{ padding: '7px 16px' }}
+              style={{ padding: '7px 14px', whiteSpace: 'nowrap' }}
             >
               <span>Awaiting Check-In ({unmarkedMembers.length})</span>
             </button>
             <button 
               onClick={() => setActiveTab('all_history')}
               className={`btn ${activeTab === 'all_history' ? 'btn-glass-primary' : 'btn-glass-subtle'} btn-sm`}
-              style={{ padding: '7px 16px' }}
+              style={{ padding: '7px 14px', whiteSpace: 'nowrap' }}
             >
               <span>All History ({attendance.length})</span>
             </button>
           </div>
 
           {/* Batch Filter */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
             <Filter size={15} color="var(--text-muted)" />
             <select 
               value={selectedBatchFilter}
@@ -349,8 +349,8 @@ export const Attendance = () => {
                 <p style={{ fontSize: '13px' }}>Use the search terminal above to check in a member.</p>
               </div>
             ) : (
-              <div className="table-responsive">
-                <table className="table">
+              <div className="table-container">
+                <table className="table-custom">
                   <thead>
                     <tr>
                       <th>Member</th>
@@ -448,53 +448,61 @@ export const Attendance = () => {
               Active and grace-period members scheduled for today who haven't checked in yet. Click <strong>Check In</strong> when they arrive.
             </div>
 
-            <div className="grid grid-cols-3 gap-4">
-              {unmarkedMembers.map(m => (
-                <div 
-                  key={m.id}
-                  className="card"
-                  style={{ 
-                    padding: '16px', 
-                    display: 'flex', 
-                    flexDirection: 'column', 
-                    justifyContent: 'space-between',
-                    gap: '12px',
-                    border: '1px solid #E2E8F0'
-                  }}
-                >
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                      <span className="badge badge-blue" style={{ fontSize: '11px' }}>
-                        {m.program}
-                      </span>
-                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', color: 'var(--text-muted)' }}>
-                        {m.id}
-                      </span>
-                    </div>
-
-                    <h4 style={{ fontSize: '15.5px', fontWeight: '800', color: 'var(--text-primary)', marginBottom: '4px' }}>
-                      {m.name}
-                    </h4>
-
-                    <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-                      Schedule: <strong>{m.batchTime}</strong>
-                    </div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
-                      Coach: {m.trainerAssigned}
-                    </div>
-                  </div>
-
-                  <button 
-                    onClick={() => handleQuickCheckIn(m)}
-                    className="btn btn-glass-primary btn-sm"
-                    style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', padding: '8px 12px' }}
+            {unmarkedMembers.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '48px 20px', color: 'var(--text-muted)' }}>
+                <CalendarCheck size={40} style={{ opacity: 0.3, margin: '0 auto 12px' }} />
+                <p style={{ fontSize: '15px', fontWeight: '600' }}>No unmarked members scheduled for today</p>
+                <p style={{ fontSize: '13px' }}>All scheduled members have checked in or no active members enrolled yet.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-3 gap-4">
+                {unmarkedMembers.map(m => (
+                  <div 
+                    key={m.id}
+                    className="card"
+                    style={{ 
+                      padding: '16px', 
+                      display: 'flex', 
+                      flexDirection: 'column', 
+                      justifyContent: 'space-between',
+                      gap: '12px',
+                      border: '1px solid #E2E8F0'
+                    }}
                   >
-                    <Check size={14} />
-                    <span>Check In ({m.name.split(' ')[0]})</span>
-                  </button>
-                </div>
-              ))}
-            </div>
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+                        <span className="badge badge-blue" style={{ fontSize: '11px' }}>
+                          {m.program}
+                        </span>
+                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', color: 'var(--text-muted)' }}>
+                          {m.id}
+                        </span>
+                      </div>
+
+                      <h4 style={{ fontSize: '15.5px', fontWeight: '800', color: 'var(--text-primary)', marginBottom: '4px' }}>
+                        {m.name}
+                      </h4>
+
+                      <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                        Schedule: <strong>{m.batchTime}</strong>
+                      </div>
+                      <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                        Coach: {m.trainerAssigned}
+                      </div>
+                    </div>
+
+                    <button 
+                      onClick={() => handleQuickCheckIn(m)}
+                      className="btn btn-glass-primary btn-sm"
+                      style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', padding: '8px 12px' }}
+                    >
+                      <Check size={14} />
+                      <span>Check In ({m.name.split(' ')[0]})</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>
