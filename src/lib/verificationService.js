@@ -79,7 +79,7 @@ export const initiatePasswordReset = async (rawIdentifier, staffList = []) => {
 
   // Check existing session for resend cooldown
   const existingSessionId = [...activeVerificationSessions.entries()]
-    .find(([_, s]) => s.staffId === staffMember.id)?.[0];
+    .find(([, s]) => s.staffId === staffMember.id)?.[0];
 
   if (existingSessionId) {
     const existing = activeVerificationSessions.get(existingSessionId);
@@ -234,7 +234,7 @@ export const commitPasswordUpdate = async (verificationToken, newPassword, confi
 
   // Find session matching this verification token
   const matchingSessionEntry = [...activeVerificationSessions.entries()]
-    .find(([_, s]) => s.verificationToken === verificationToken && s.isVerified);
+    .find(([, s]) => s.verificationToken === verificationToken && s.isVerified);
 
   if (!matchingSessionEntry) {
     return {

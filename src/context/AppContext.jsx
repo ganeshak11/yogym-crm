@@ -69,7 +69,7 @@ if (typeof window !== 'undefined' && window.localStorage) {
       'yogym_email_provider_config_v2'
     ];
     legacyKeys.forEach(k => window.localStorage.removeItem(k));
-  } catch (e) {
+  } catch {
     // Silent cleanup failure
   }
 }

@@ -194,8 +194,6 @@ export const verifyCredentials = async (identifier, pin, staffList = []) => {
   // Clear rate limit on success
   clearRateLimit(cleanId);
 
-  const isOwner = staffMember.roleType === 'owner';
-
   // Generate cryptographically secure session token
   const session = {
     token: generateSecureToken(),

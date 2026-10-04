@@ -12,8 +12,7 @@ import {
   Mail, 
   Calendar, 
   AlertTriangle, 
-  Info,
-  KeyRound
+  Info
 } from 'lucide-react';
 
 export const StaffAccess = () => {
