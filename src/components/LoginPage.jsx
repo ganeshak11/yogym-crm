@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { 
-  Shield, 
-  Lock, 
-  User, 
-  ArrowRight, 
+  Dumbbell, 
+  Flame, 
+  Activity, 
+  Trophy, 
   Eye, 
   EyeOff, 
   AlertCircle, 
-  KeyRound, 
-  CheckCircle2, 
-  MailCheck
+  CheckCircle2,
+  Lock,
+  ArrowRight
 } from 'lucide-react';
 import { PasswordResetModal } from './PasswordResetModal';
 
@@ -31,11 +31,11 @@ export const LoginPage = () => {
   const handleSubmit = async (e) => {
     e?.preventDefault();
     if (!identifier.trim()) {
-      setErrorMessage('Please enter your authorized user ID or mobile number.');
+      setErrorMessage('Please enter your authorized trainer ID or registered contact.');
       return;
     }
     if (!password.trim()) {
-      setErrorMessage('Please enter your security password.');
+      setErrorMessage('Please enter your security passkey.');
       return;
     }
 
@@ -86,7 +86,7 @@ export const LoginPage = () => {
           width: '600px',
           height: '600px',
           borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(30, 58, 138, 0.15) 0%, rgba(15, 23, 42, 0) 70%)',
+          background: 'radial-gradient(circle, rgba(30, 58, 138, 0.18) 0%, rgba(15, 23, 42, 0) 70%)',
           pointerEvents: 'none'
         }}
       />
@@ -95,7 +95,7 @@ export const LoginPage = () => {
         style={{
           width: '100%',
           maxWidth: '440px',
-          background: 'rgba(15, 23, 42, 0.82)',
+          background: 'rgba(15, 23, 42, 0.85)',
           backdropFilter: 'blur(24px)',
           WebkitBackdropFilter: 'blur(24px)',
           border: '1px solid rgba(255, 255, 255, 0.1)',
@@ -107,30 +107,38 @@ export const LoginPage = () => {
         }}
         className="animate-fade-in"
       >
-        {/* Enterprise Header */}
-        <div style={{ textAlign: 'center', marginBottom: '28px' }}>
+        {/* Fitness Gym Brand Header */}
+        <div style={{ textAlign: 'center', marginBottom: '26px' }}>
           <div 
             style={{
-              width: '54px',
-              height: '54px',
-              borderRadius: '16px',
-              background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.2) 0%, rgba(30, 58, 138, 0.1) 100%)',
-              border: '1px solid rgba(59, 130, 246, 0.3)',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
               marginBottom: '16px',
-              boxShadow: '0 8px 20px rgba(0, 0, 0, 0.35)'
+              position: 'relative'
             }}
           >
-            <Shield size={26} color="#60A5FA" />
+            <img 
+              src="/yogym-logo.png" 
+              alt="Som YOGYM Logo" 
+              style={{
+                height: '72px',
+                objectFit: 'contain',
+                filter: 'drop-shadow(0 10px 25px rgba(37, 99, 235, 0.45))',
+                background: '#FFFFFF',
+                padding: '6px 16px',
+                borderRadius: '16px',
+                border: '1.5px solid rgba(255, 255, 255, 0.2)'
+              }}
+            />
           </div>
 
-          <h1 style={{ fontSize: '20px', fontWeight: '800', color: '#FFFFFF', letterSpacing: '-0.02em', margin: 0 }}>
-            Internal Management Terminal
+          <h1 style={{ fontSize: '21px', fontWeight: '800', color: '#FFFFFF', letterSpacing: '-0.02em', margin: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+            <Dumbbell size={22} color="#38BDF8" />
+            <span>Som YOGYM CRM</span>
           </h1>
-          <p style={{ fontSize: '12.5px', color: '#94A3B8', marginTop: '6px', marginBottom: '12px' }}>
-            Restricted Enterprise Gateway • Authorized Access Only
+          <p style={{ fontSize: '13px', color: '#94A3B8', marginTop: '6px', marginBottom: '12px', fontWeight: '500' }}>
+            The Bench Of Fitness • Studio Management Terminal
           </p>
 
           <div 
@@ -142,15 +150,15 @@ export const LoginPage = () => {
               fontWeight: '700',
               textTransform: 'uppercase',
               letterSpacing: '0.06em',
-              color: '#38BDF8',
-              background: 'rgba(56, 189, 248, 0.08)',
+              color: '#F59E0B',
+              background: 'rgba(245, 158, 11, 0.1)',
               padding: '4px 12px',
               borderRadius: '999px',
-              border: '1px solid rgba(56, 189, 248, 0.2)'
+              border: '1px solid rgba(245, 158, 11, 0.3)'
             }}
           >
-            <Lock size={11} />
-            <span>Encrypted Session Terminal</span>
+            <Flame size={12} color="#F59E0B" />
+            <span>Official Gym Desk Gateway</span>
           </div>
         </div>
 
@@ -198,11 +206,13 @@ export const LoginPage = () => {
 
         {/* Login Form */}
         <form onSubmit={handleSubmit}>
-          {/* Identifier Input */}
+          {/* Identifier Input with Gym Dumbbell Icon */}
           <div style={{ marginBottom: '18px' }}>
             <label 
               style={{ 
-                display: 'block', 
+                display: 'flex', 
+                alignItems: 'center',
+                gap: '6px',
                 fontSize: '12px', 
                 fontWeight: '700', 
                 color: '#CBD5E1', 
@@ -211,7 +221,8 @@ export const LoginPage = () => {
                 letterSpacing: '0.04em'
               }}
             >
-              Authorized ID or Mobile
+              <Dumbbell size={13} color="#60A5FA" />
+              <span>Trainer / Admin ID or Mobile</span>
             </label>
             <div style={{ position: 'relative' }}>
               <div 
@@ -220,17 +231,17 @@ export const LoginPage = () => {
                   left: '14px', 
                   top: '50%', 
                   transform: 'translateY(-50%)', 
-                  color: '#64748B' 
+                  color: '#60A5FA' 
                 }}
               >
-                <User size={16} />
+                <Dumbbell size={16} />
               </div>
               <input 
                 type="text"
                 autoFocus
                 value={identifier}
                 onChange={e => { setIdentifier(e.target.value); setErrorMessage(''); }}
-                placeholder="Enter internal ID or registered contact"
+                placeholder="e.g. 8618484882, 7019292002, or STF-01"
                 style={{
                   width: '100%',
                   background: 'rgba(30, 41, 59, 0.6)',
@@ -249,11 +260,14 @@ export const LoginPage = () => {
             </div>
           </div>
 
-          {/* Password Input */}
+          {/* Password Input with Activity Icon */}
           <div style={{ marginBottom: '18px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
               <label 
                 style={{ 
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
                   fontSize: '12px', 
                   fontWeight: '700', 
                   color: '#CBD5E1', 
@@ -261,7 +275,8 @@ export const LoginPage = () => {
                   letterSpacing: '0.04em'
                 }}
               >
-                Security Password
+                <Activity size={13} color="#34D399" />
+                <span>Security Passkey</span>
               </label>
 
               <button
@@ -283,8 +298,8 @@ export const LoginPage = () => {
                   padding: '2px 4px'
                 }}
               >
-                <KeyRound size={12} />
-                <span>Reset via Verified Email</span>
+                <Flame size={12} color="#F59E0B" />
+                <span>Reset via Email</span>
               </button>
             </div>
             <div style={{ position: 'relative' }}>
@@ -294,7 +309,7 @@ export const LoginPage = () => {
                   left: '14px', 
                   top: '50%', 
                   transform: 'translateY(-50%)', 
-                  color: '#64748B' 
+                  color: '#34D399' 
                 }}
               >
                 <Lock size={16} />
@@ -303,7 +318,7 @@ export const LoginPage = () => {
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={e => { setPassword(e.target.value); setErrorMessage(''); }}
-                placeholder="Enter password"
+                placeholder="Enter authorized passkey"
                 style={{
                   width: '100%',
                   background: 'rgba(30, 41, 59, 0.6)',
@@ -348,11 +363,11 @@ export const LoginPage = () => {
                 onChange={e => setRememberMe(e.target.checked)}
                 style={{ accentColor: '#2563EB', width: '15px', height: '15px', borderRadius: '4px', cursor: 'pointer' }}
               />
-              <span>Remember session on this workstation</span>
+              <span>Remember session on this desk terminal</span>
             </label>
           </div>
 
-          {/* Submit Button */}
+          {/* Submit Button with Gym Dumbbell */}
           <button
             type="submit"
             disabled={isLoading}
@@ -374,26 +389,27 @@ export const LoginPage = () => {
               transition: 'all 0.2s'
             }}
           >
-            <span>{isLoading ? 'Verifying Authorization...' : 'Authenticate & Enter'}</span>
+            <Dumbbell size={18} />
+            <span>{isLoading ? 'Verifying Desk Clearance...' : 'Access Studio Terminal'}</span>
             {!isLoading && <ArrowRight size={17} />}
           </button>
         </form>
 
-        {/* Security Footer */}
+        {/* Fitness Gym Footer */}
         <div style={{ marginTop: '22px', borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '16px' }}>
           <div 
             style={{ 
               display: 'flex', 
               alignItems: 'center', 
-              justifyContent: 'center',
+              justifyContent: 'center', 
               gap: '6px',
               fontSize: '11px', 
               color: '#94A3B8',
               marginBottom: '8px'
             }}
           >
-            <MailCheck size={13} color="#10B981" />
-            <span>Two-Factor Email Verification Enforced</span>
+            <Flame size={13} color="#F59E0B" />
+            <span>Som YOGYM • The Bench Of Fitness • Mysuru Flagship</span>
           </div>
 
           <div 
@@ -407,8 +423,8 @@ export const LoginPage = () => {
               gap: '6px' 
             }}
           >
-            <Shield size={12} color="#22C55E" />
-            <span>TLS 256-Bit Cryptographic Guard • Confidential Staff Portal</span>
+            <Trophy size={12} color="#F59E0B" />
+            <span>Strength & Yoga Subscription Operations Terminal</span>
           </div>
         </div>
       </div>

@@ -1,22 +1,18 @@
 import React from 'react';
 import { useApp, calculateDaysRemaining, computeLifecycleStatus, formatDateDMY } from '../context/AppContext';
 import { 
-  Users, 
-  Clock, 
-  CalendarCheck, 
-  TrendingUp, 
-  MessageSquare, 
-  Sparkles, 
-  Radio, 
-  RefreshCw, 
-  ChevronRight,
-  Send,
-  AlertCircle,
-  MapPin,
-  Activity,
-  Check,
-  Plus,
-  Flame
+  Dumbbell, 
+  Flame, 
+  Timer, 
+  Trophy, 
+  Target, 
+  Megaphone, 
+  Zap, 
+  ChevronRight, 
+  Send, 
+  Check, 
+  MapPin, 
+  MessageSquare
 } from 'lucide-react';
 
 export const Dashboard = ({ onOpenAddMember }) => {
@@ -140,8 +136,8 @@ export const Dashboard = ({ onOpenAddMember }) => {
                 boxShadow: '0 6px 20px rgba(0, 0, 0, 0.12)'
               }}
             >
-              <Plus size={17} strokeWidth={2.5} color="var(--blue-primary)" />
-              <span style={{ color: 'var(--blue-primary)' }}>Enroll Member</span>
+              <Dumbbell size={17} strokeWidth={2.5} color="var(--blue-primary)" />
+              <span style={{ color: 'var(--blue-primary)' }}>Enroll Athlete</span>
             </button>
 
             <button 
@@ -155,7 +151,7 @@ export const Dashboard = ({ onOpenAddMember }) => {
                 boxShadow: '0 6px 20px rgba(0, 0, 0, 0.15)'
               }}
             >
-              <Sparkles size={16} color="#0F172A" />
+              <Flame size={16} color="#0F172A" />
               <span style={{ color: '#0F172A', fontWeight: '700' }}>Scan Expiries</span>
             </button>
             
@@ -170,23 +166,23 @@ export const Dashboard = ({ onOpenAddMember }) => {
                 boxShadow: '0 6px 20px rgba(37, 211, 102, 0.35)'
               }}
             >
-              <Radio size={16} />
+              <Megaphone size={16} />
               <span style={{ color: '#FFFFFF', fontWeight: '700' }}>Broadcast</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* KPI Cards Grid */}
+      {/* KPI Cards Grid with Fitness & Gym Icons */}
       <div className="grid grid-cols-5 gap-4" style={{ marginBottom: '32px' }}>
-        {/* Card 1: Total Active Members */}
+        {/* Card 1: Total Active Members with Dumbbell */}
         <div className="card">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
             <span style={{ fontSize: '11.5px', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontWeight: '700' }}>
-              Active Members
+              Active Athletes
             </span>
             <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#EFF6FF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Users size={18} color="var(--blue-primary)" />
+              <Dumbbell size={18} color="var(--blue-primary)" />
             </div>
           </div>
           <div style={{ fontSize: '32px', fontWeight: '800', color: 'var(--text-primary)', fontFamily: 'var(--font-heading)' }}>
@@ -199,7 +195,7 @@ export const Dashboard = ({ onOpenAddMember }) => {
           </div>
         </div>
 
-        {/* Card 2: Today's Attendance Check-Ins */}
+        {/* Card 2: Today's Attendance Check-Ins with Workout Flame */}
         <div 
           className="card" 
           onClick={() => setActiveTab('attendance')}
@@ -210,7 +206,7 @@ export const Dashboard = ({ onOpenAddMember }) => {
               Today's Attendance
             </span>
             <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#DCFCE7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <CalendarCheck size={18} color="#15803D" />
+              <Flame size={18} color="#15803D" />
             </div>
           </div>
           <div style={{ fontSize: '32px', fontWeight: '800', color: '#15803D', fontFamily: 'var(--font-heading)' }}>
@@ -222,14 +218,14 @@ export const Dashboard = ({ onOpenAddMember }) => {
           </div>
         </div>
 
-        {/* Card 3: Expiring in 7 Days */}
+        {/* Card 3: Expiring in 7 Days with Timer */}
         <div className="card">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
             <span style={{ fontSize: '11.5px', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontWeight: '700' }}>
               Expiring in 7 Days
             </span>
             <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#EFF6FF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Clock size={18} color="var(--blue-primary)" />
+              <Timer size={18} color="var(--blue-primary)" />
             </div>
           </div>
           <div style={{ fontSize: '32px', fontWeight: '800', color: expiringSoonList.length > 0 ? '#1D4ED8' : 'var(--text-primary)', fontFamily: 'var(--font-heading)' }}>
@@ -241,14 +237,14 @@ export const Dashboard = ({ onOpenAddMember }) => {
           </div>
         </div>
 
-        {/* Card 4: Expired / Grace Period */}
+        {/* Card 4: Expired / Grace Period with Target */}
         <div className="card">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
             <span style={{ fontSize: '11.5px', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontWeight: '700' }}>
               Expired / Grace
             </span>
             <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <AlertCircle size={18} color="#64748B" />
+              <Target size={18} color="#64748B" />
             </div>
           </div>
           <div style={{ fontSize: '32px', fontWeight: '800', color: 'var(--text-primary)', fontFamily: 'var(--font-heading)' }}>
@@ -259,14 +255,14 @@ export const Dashboard = ({ onOpenAddMember }) => {
           </div>
         </div>
 
-        {/* Card 5: Retention Health Rate */}
+        {/* Card 5: Retention Health Rate with Trophy */}
         <div className="card">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
             <span style={{ fontSize: '11.5px', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontWeight: '700' }}>
-              Retention Rate
+              Retention Strength
             </span>
             <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#EFF6FF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <TrendingUp size={18} color="var(--blue-primary)" />
+              <Trophy size={18} color="var(--blue-primary)" />
             </div>
           </div>
           <div style={{ fontSize: '32px', fontWeight: '800', color: 'var(--blue-primary)', fontFamily: 'var(--font-heading)' }}>
@@ -286,7 +282,7 @@ export const Dashboard = ({ onOpenAddMember }) => {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '22px', flexWrap: 'wrap', gap: '10px' }}>
               <div>
                 <h3 style={{ fontSize: '18px', fontWeight: '700', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Clock size={20} color="var(--blue-primary)" />
+                  <Timer size={20} color="var(--blue-primary)" />
                   <span>Immediate Expiry Radar (Action Required)</span>
                 </h3>
                 <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '3px' }}>
@@ -391,7 +387,7 @@ export const Dashboard = ({ onOpenAddMember }) => {
                           className="btn btn-glass-subtle btn-sm"
                           title="1-Click Renew Subscription"
                         >
-                          <RefreshCw size={13} color="#0F172A" />
+                          <Zap size={13} color="#0F172A" />
                           <span style={{ color: '#0F172A' }}>Renew</span>
                         </button>
                       </div>
@@ -401,9 +397,9 @@ export const Dashboard = ({ onOpenAddMember }) => {
               </div>
             ) : (
               <div style={{ textAlign: 'center', padding: '48px 20px', color: 'var(--text-muted)' }}>
-                <CalendarCheck size={36} color="var(--blue-primary)" style={{ margin: '0 auto 12px' }} />
+                <Trophy size={36} color="var(--blue-primary)" style={{ margin: '0 auto 12px' }} />
                 <p style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-primary)' }}>No Subscriptions Expiring Soon</p>
-                <p style={{ fontSize: '13px' }}>All active subscriptions in Mysuru are currently healthy and up to date.</p>
+                <p style={{ fontSize: '13px' }}>All active gym and yoga memberships in Mysuru are in peak status.</p>
               </div>
             )}
           </div>
@@ -486,7 +482,7 @@ export const Dashboard = ({ onOpenAddMember }) => {
       {/* Program Distribution Proportion Bar (Blue Palette) */}
       <div className="card" style={{ padding: '28px' }}>
         <h4 style={{ fontSize: '15px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Activity size={18} color="var(--blue-primary)" />
+          <Dumbbell size={18} color="var(--blue-primary)" />
           <span>Active Membership Discipline Breakdown (Mysuru Studio)</span>
         </h4>
 

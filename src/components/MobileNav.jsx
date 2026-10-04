@@ -2,15 +2,15 @@ import React, { useState } from 'react';
 import { useApp, computeLifecycleStatus } from '../context/AppContext';
 import { 
   LayoutDashboard, 
-  Users, 
-  CalendarCheck, 
+  Dumbbell, 
+  Flame, 
   MessageSquare, 
   Menu, 
   X, 
-  CalendarClock, 
-  Radio, 
-  Sparkles, 
-  BarChart3, 
+  Timer, 
+  Megaphone, 
+  Trophy, 
+  Activity, 
   ShieldAlert, 
   LogOut, 
   Database, 
@@ -68,10 +68,10 @@ export const MobileNav = () => {
           className={`mobile-nav-item ${activeTab === 'members' ? 'active' : ''}`}
         >
           <div style={{ position: 'relative' }}>
-            <Users size={20} />
+            <Dumbbell size={20} />
             <span className="mobile-nav-badge">{members.length}</span>
           </div>
-          <span>Members</span>
+          <span>Athletes</span>
         </button>
 
         {/* Center Prominent Attendance Quick Action */}
@@ -81,7 +81,7 @@ export const MobileNav = () => {
           title="Daily Check-In Terminal"
         >
           <div className="mobile-nav-center-inner">
-            <CalendarCheck size={22} color="#FFFFFF" />
+            <Flame size={22} color="#FFFFFF" />
             {todayCheckedInCount > 0 && (
               <span className="mobile-center-badge">{todayCheckedInCount}</span>
             )}
@@ -174,7 +174,7 @@ export const MobileNav = () => {
                   cursor: 'pointer'
                 }}
               >
-                <Sparkles size={16} color="#2563EB" />
+                <Flame size={16} color="#EA580C" />
                 <span>Scan Expiries</span>
               </button>
 
@@ -213,7 +213,7 @@ export const MobileNav = () => {
                 className={`mobile-drawer-link ${activeTab === 'subscriptions' ? 'active' : ''}`}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <CalendarClock size={18} color="#2563EB" />
+                  <Timer size={18} color="#2563EB" />
                   <span>Subscription Lifecycle</span>
                 </div>
                 {expiringCount > 0 && <span className="mobile-badge-pill">{expiringCount} Due</span>}
@@ -224,7 +224,7 @@ export const MobileNav = () => {
                 className={`mobile-drawer-link ${activeTab === 'broadcasts' ? 'active' : ''}`}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <Radio size={18} color="#2563EB" />
+                  <Megaphone size={18} color="#2563EB" />
                   <span>Mass Broadcasts</span>
                 </div>
                 <span className="mobile-badge-pill" style={{ background: '#EFF6FF', color: '#1D4ED8' }}>Owner</span>
@@ -235,7 +235,7 @@ export const MobileNav = () => {
                 className={`mobile-drawer-link ${activeTab === 'events_offers' ? 'active' : ''}`}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <Sparkles size={18} color="#D97706" />
+                  <Trophy size={18} color="#D97706" />
                   <span>Offers & Events</span>
                 </div>
                 <ChevronRight size={16} color="#94A3B8" />
@@ -246,7 +246,7 @@ export const MobileNav = () => {
                 className={`mobile-drawer-link ${activeTab === 'analytics' ? 'active' : ''}`}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <BarChart3 size={18} color="#2563EB" />
+                  <Activity size={18} color="#2563EB" />
                   <span>Business Analytics</span>
                 </div>
                 <span className="mobile-badge-pill" style={{ background: '#EFF6FF', color: '#1D4ED8' }}>Owner</span>

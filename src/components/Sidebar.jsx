@@ -2,17 +2,16 @@ import React from 'react';
 import { useApp, computeLifecycleStatus } from '../context/AppContext';
 import { 
   LayoutDashboard, 
-  Users, 
-  CalendarClock, 
-  CalendarCheck,
+  Dumbbell, 
+  Timer, 
+  Flame,
   MessageSquare, 
-  Radio, 
-  Sparkles, 
-  BarChart3, 
+  Megaphone, 
+  Trophy, 
+  Activity, 
   ShieldAlert, 
   Database,
-  Lock,
-  Activity
+  Lock
 } from 'lucide-react';
 
 export const Sidebar = () => {
@@ -46,15 +45,15 @@ export const Sidebar = () => {
     },
     {
       id: 'members',
-      label: 'Customers & Members',
-      icon: Users,
+      label: 'Athletes & Members',
+      icon: Dumbbell,
       badge: members.length,
       adminOnly: false
     },
     {
       id: 'attendance',
       label: 'Daily Check-In & Streak',
-      icon: CalendarCheck,
+      icon: Flame,
       badge: todayCheckedInCount > 0 ? `${todayCheckedInCount} In` : null,
       badgeColor: '#16A34A',
       badgeBg: '#F0FDF4',
@@ -63,7 +62,7 @@ export const Sidebar = () => {
     {
       id: 'subscriptions',
       label: 'Subscription Lifecycle',
-      icon: CalendarClock,
+      icon: Timer,
       badge: expiringCount > 0 ? `${expiringCount} Due` : null,
       badgeColor: '#1D4ED8',
       badgeBg: '#EFF6FF',
@@ -81,7 +80,7 @@ export const Sidebar = () => {
     {
       id: 'broadcasts',
       label: 'Mass Broadcasts',
-      icon: Radio,
+      icon: Megaphone,
       badge: 'Owner',
       badgeColor: '#1D4ED8',
       badgeBg: '#EFF6FF',
@@ -90,14 +89,14 @@ export const Sidebar = () => {
     {
       id: 'events_offers',
       label: 'Offers & Events',
-      icon: Sparkles,
+      icon: Trophy,
       badge: 'Active',
       adminOnly: false
     },
     {
       id: 'analytics',
       label: 'Business Analytics',
-      icon: BarChart3,
+      icon: Activity,
       badge: 'Owner',
       badgeColor: '#1D4ED8',
       badgeBg: '#EFF6FF',

@@ -2,11 +2,10 @@ import React, { useState } from 'react';
 import { useApp, computeLifecycleStatus } from '../context/AppContext';
 import { 
   Bell, 
-  Shield, 
-  UserCheck, 
-  Sparkles, 
-  Plus, 
-  Clock, 
+  Trophy, 
+  Dumbbell, 
+  Flame, 
+  Timer, 
   ChevronDown, 
   MapPin,
   Database,
@@ -178,7 +177,7 @@ export const Navbar = ({ onOpenAddMember }) => {
             }}
             title="View subscriptions expiring this week"
           >
-            <Clock size={14} color="#2563EB" />
+            <Timer size={14} color="#2563EB" />
             <span style={{ fontSize: '12px', fontWeight: '700', color: '#0F172A' }}>
               Radar: <strong style={{ color: '#1D4ED8' }}>{expiringSoonCount}</strong>
             </span>
@@ -191,17 +190,17 @@ export const Navbar = ({ onOpenAddMember }) => {
             title="Scan members now and dispatch automated expiry notices"
             style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '7px 14px' }}
           >
-            <Sparkles size={13} color="#0F172A" />
+            <Flame size={14} color="#EA580C" />
             <span style={{ color: '#0F172A', fontWeight: '700', fontSize: '12px' }}>Scan Expiries</span>
           </button>
 
-          {/* Enroll Member Button (Desktop) */}
+          {/* Enroll Athlete Button (Desktop) */}
           <button 
             onClick={onOpenAddMember}
             className="btn btn-glass-primary btn-sm navbar-enroll-btn desktop-only"
             style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '7px 14px' }}
           >
-            <Plus size={15} strokeWidth={2.5} />
+            <Dumbbell size={15} strokeWidth={2.5} />
             <span style={{ color: '#FFFFFF', fontWeight: '700', fontSize: '12.5px' }}>Enroll</span>
           </button>
 
@@ -224,9 +223,9 @@ export const Navbar = ({ onOpenAddMember }) => {
               }}
             >
               {currentRole === 'owner' ? (
-                <Shield size={15} color="#60A5FA" />
+                <Trophy size={15} color="#F59E0B" />
               ) : (
-                <UserCheck size={15} color="#2563EB" />
+                <Dumbbell size={15} color="#2563EB" />
               )}
               <div style={{ textAlign: 'left' }}>
                 <div style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.06em', color: currentRole === 'owner' ? '#93C5FD' : '#64748B', fontWeight: '700' }}>
