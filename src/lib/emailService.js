@@ -6,54 +6,30 @@
 
 import emailjs from '@emailjs/browser';
 
-const EMAIL_CONFIG_KEY = 'yogym_email_provider_config_v2';
-
+/**
+ * Email provider configuration — sourced EXCLUSIVELY from environment variables.
+ * HARDENED: No localStorage reads. Prevents OTP redirect attacks via browser tampering.
+ */
 export const getEmailConfig = () => {
   const env = import.meta.env || {};
-  let stored = {};
-
-  if (typeof window !== 'undefined' && window.localStorage) {
-    try {
-      const raw = window.localStorage.getItem(EMAIL_CONFIG_KEY);
-      if (raw) stored = JSON.parse(raw);
-    } catch {
-      stored = {};
-    }
-  }
 
   return {
-    provider: stored.provider || env.VITE_EMAIL_PROVIDER || 'auto',
+    provider: env.VITE_EMAIL_PROVIDER || 'auto',
     emailjs: {
-      serviceId: stored.emailjs?.serviceId || env.VITE_EMAILJS_SERVICE_ID || '',
-      templateId: stored.emailjs?.templateId || env.VITE_EMAILJS_TEMPLATE_ID || '',
-      publicKey: stored.emailjs?.publicKey || env.VITE_EMAILJS_PUBLIC_KEY || ''
+      serviceId: env.VITE_EMAILJS_SERVICE_ID || '',
+      templateId: env.VITE_EMAILJS_TEMPLATE_ID || '',
+      publicKey: env.VITE_EMAILJS_PUBLIC_KEY || ''
     },
     web3forms: {
-      accessKey: stored.web3forms?.accessKey || env.VITE_WEB3FORMS_ACCESS_KEY || ''
+      accessKey: env.VITE_WEB3FORMS_ACCESS_KEY || ''
     },
     resend: {
-      apiKey: stored.resend?.apiKey || env.VITE_RESEND_API_KEY || '',
-      fromEmail: stored.resend?.fromEmail || env.VITE_RESEND_FROM_EMAIL || 'security@yogym.in'
+      apiKey: env.VITE_RESEND_API_KEY || '',
+      fromEmail: env.VITE_RESEND_FROM_EMAIL || 'security@yogym.in'
     },
     senderName: 'Som YOGYM Security',
     senderEmail: 'security@yogym.in'
   };
-};
-
-/**
- * Save configuration (Restricted to authenticated Owner settings only)
- */
-export const saveEmailConfig = (newConfig) => {
-  if (typeof window === 'undefined' || !window.localStorage) return false;
-  try {
-    const current = getEmailConfig();
-    const merged = { ...current, ...newConfig };
-    window.localStorage.setItem(EMAIL_CONFIG_KEY, JSON.stringify(merged));
-    return true;
-  } catch (err) {
-    console.error('Failed to save email configuration:', err);
-    return false;
-  }
 };
 
 export const getActiveProviderName = () => {
@@ -237,17 +213,8 @@ The Bench Of Fitness • Enterprise Terminal
   // Artificial network latency simulation
   await new Promise(r => setTimeout(r, 600));
 
-  if (import.meta.env.DEV) {
-    // Only in local development console for testing, never in response payload
-    console.info(
-      `%c[SECURITY AUDIT - DEV ONLY] %cOTP generated for %c${toEmail}%c: %c${code}`,
-      'color: #3B82F6; font-weight: bold;',
-      'color: inherit;',
-      'color: #10B981; font-weight: bold;',
-      'color: inherit;',
-      'color: #F59E0B; font-weight: 800; font-size: 15px;'
-    );
-  }
+  // HARDENED: Zero OTP codes in console output, even in dev mode.
+  // OTP is only available in-memory for hash comparison.
 
   return {
     success: true,

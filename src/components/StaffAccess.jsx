@@ -15,7 +15,6 @@ import {
   Info,
   KeyRound
 } from 'lucide-react';
-import { saveCustomPin, getStoredCustomPins } from '../lib/security';
 
 export const StaffAccess = () => {
   const { 
@@ -29,9 +28,6 @@ export const StaffAccess = () => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedStaffForView, setSelectedStaffForView] = useState(null);
   const [staffToDelete, setStaffToDelete] = useState(null);
-  const [selectedStaffForPin, setSelectedStaffForPin] = useState(null);
-  const [newPinValue, setNewPinValue] = useState('');
-  const [, setCustomPins] = useState(getStoredCustomPins());
 
   // New staff form state (declared at top level per React Hook rules)
   const [formData, setFormData] = useState({
@@ -68,24 +64,8 @@ export const StaffAccess = () => {
     );
   }
 
-  const handleSavePin = async (e) => {
-    e.preventDefault();
-    const cleanPin = newPinValue.trim();
-    if (!cleanPin || cleanPin.length < 6) {
-      showToast("Security password / PIN must be at least 6 characters", "Validation Error", "warning");
-      return;
-    }
-    if (/^(.)\1+$/.test(cleanPin) || cleanPin === '123456') {
-      showToast("Password is too simple or predictable. Please use a stronger key.", "Weak Password", "warning");
-      return;
-    }
-    await saveCustomPin(selectedStaffForPin.id, cleanPin);
-    await saveCustomPin(selectedStaffForPin.phone, cleanPin);
-    setCustomPins(getStoredCustomPins());
-    showToast(`Access credentials for ${selectedStaffForPin.name} updated successfully`, "Credentials Saved", "green");
-    setSelectedStaffForPin(null);
-    setNewPinValue('');
-  };
+  // Password changes are handled through the secure email-verified reset flow only.
+  // No client-side PIN management — all credentials are immutable SHA-256 hashes.
 
   const permissions = [
     { module: "Member Search & Directory Lookup", owner: true, staff: true },
@@ -277,19 +257,14 @@ export const StaffAccess = () => {
                   <span>Contact Details & Info</span>
                 </button>
 
-                {/* Security PIN Button */}
+                {/* Security Status Indicator */}
                 {currentRole === 'owner' && (
-                  <button
-                    onClick={() => {
-                      setSelectedStaffForPin(member);
-                      setNewPinValue(getActivePinForStaff(member));
-                    }}
-                    className="btn btn-glass-subtle btn-sm"
-                    style={{ width: '100%', fontSize: '12px', padding: '6px 10px', marginBottom: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                  <div
+                    style={{ width: '100%', fontSize: '11.5px', padding: '6px 10px', marginBottom: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', background: '#F0FDF4', borderRadius: '8px', border: '1px solid #BBF7D0', color: '#166534', fontWeight: '700' }}
                   >
-                    <KeyRound size={13} color="#2563EB" />
-                    <span>PIN: <strong>{getActivePinForStaff(member)}</strong> (Edit)</span>
-                  </button>
+                    <ShieldCheck size={13} color="#16A34A" />
+                    <span>SHA-256 Secured • Reset via Email Only</span>
+                  </div>
                 )}
               </div>
 
@@ -665,93 +640,7 @@ export const StaffAccess = () => {
         </div>
       )}
 
-      {/* MANAGE SECURITY PIN MODAL */}
-      {selectedStaffForPin && (
-        <div className="modal-backdrop">
-          <div className="modal-dialog animate-fade-in" style={{ maxWidth: '440px', padding: '26px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '18px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: '#EFF6FF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <KeyRound size={20} color="#2563EB" />
-                </div>
-                <div>
-                  <h3 style={{ fontSize: '17px', fontWeight: '800', color: '#0F172A' }}>
-                    Staff Security PIN
-                  </h3>
-                  <div style={{ fontSize: '12px', color: '#64748B' }}>
-                    Manage login key for {selectedStaffForPin.name}
-                  </div>
-                </div>
-              </div>
-
-              <button 
-                onClick={() => setSelectedStaffForPin(null)}
-                style={{ background: 'none', border: 'none', color: '#64748B', cursor: 'pointer', padding: '4px' }}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSavePin}>
-              <div style={{ background: '#F8FAFC', padding: '12px', borderRadius: '10px', border: '1px solid #E2E8F0', marginBottom: '16px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', fontSize: '12.5px' }}>
-                  <span style={{ color: '#64748B' }}>Registered Mobile:</span>
-                  <span style={{ fontWeight: '700', color: '#0F172A', fontFamily: 'var(--font-mono)' }}>+91 {selectedStaffForPin.phone}</span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', fontSize: '12.5px' }}>
-                  <span style={{ color: '#64748B' }}>Staff Role:</span>
-                  <span style={{ fontWeight: '700', color: '#2563EB' }}>{selectedStaffForPin.role}</span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12.5px' }}>
-                  <span style={{ color: '#64748B' }}>Security Status:</span>
-                  <span style={{ fontWeight: '800', color: '#16A34A', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                    <ShieldCheck size={14} />
-                    <span>SHA-256 Encrypted</span>
-                  </span>
-                </div>
-              </div>
-
-              <div className="form-group" style={{ marginBottom: '20px' }}>
-                <label className="form-label" style={{ fontWeight: '700' }}>
-                  Set New Security Password / PIN (Min 6 Characters) *
-                </label>
-                <input
-                  type="text"
-                  required
-                  minLength={6}
-                  maxLength={32}
-                  className="form-input"
-                  style={{ fontSize: '14px', fontFamily: 'var(--font-mono)', fontWeight: '700', textAlign: 'center' }}
-                  placeholder="Enter strong security password"
-                  value={newPinValue}
-                  onChange={e => setNewPinValue(e.target.value)}
-                />
-                <div style={{ fontSize: '11px', color: '#64748B', marginTop: '6px' }}>
-                  Minimum 6 characters. Staff will use this security credential to log in with their phone number or ID.
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '10px' }}>
-                <button
-                  type="button"
-                  onClick={() => setSelectedStaffForPin(null)}
-                  className="btn btn-glass btn-sm"
-                  style={{ padding: '8px 16px' }}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="btn btn-primary btn-sm"
-                  style={{ padding: '8px 18px', fontWeight: '700' }}
-                >
-                  Save Security PIN
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* Security PIN Modal removed — all credential changes go through secure email-verified reset flow */}
     </div>
   );
 };

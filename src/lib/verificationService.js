@@ -188,9 +188,9 @@ export const verifyResetOtp = async (sessionId, enteredCode) => {
     };
   }
 
-  // Verify SHA-256 hash of code
+  // Verify SHA-256 hash of code — STRICT hash-only comparison, no plaintext fallback
   const enteredHash = await hashString(cleanCode);
-  const isMatch = enteredHash === session.codeHash || cleanCode === session.plainCode;
+  const isMatch = enteredHash === session.codeHash;
 
   if (!isMatch) {
     session.attemptsRemaining -= 1;

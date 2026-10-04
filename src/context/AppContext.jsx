@@ -44,7 +44,7 @@ const STORAGE_KEYS = {
   ATTENDANCE: 'yogym_crm_attendance_prod_v4'
 };
 
-// Purge legacy mock data from browser storage if present
+// Purge legacy mock data and VULNERABLE keys from browser storage if present
 if (typeof window !== 'undefined' && window.localStorage) {
   try {
     const legacyKeys = [
@@ -60,12 +60,17 @@ if (typeof window !== 'undefined' && window.localStorage) {
       'yogym_crm_attendance_prod_v3',
       'yogym_crm_staff_v1',
       'yogym_crm_staff_v2',
+      // SECURITY: Purge the vulnerable client-side password override system
       'yogym_staff_custom_pins_v1',
-      'yogym_staff_custom_pins_v2'
+      'yogym_staff_custom_pins_v2',
+      'yogym_staff_custom_pins_v3',
+      // SECURITY: Purge any email provider config that could be tampered
+      'yogym_email_provider_config_v1',
+      'yogym_email_provider_config_v2'
     ];
     legacyKeys.forEach(k => window.localStorage.removeItem(k));
   } catch (e) {
-    console.warn('Storage purge skipped:', e);
+    // Silent cleanup failure
   }
 }
 
@@ -389,7 +394,7 @@ export const AppProvider = ({ children }) => {
           setEvents(prev => prev.some(e => e.id === newEvt.id) ? prev : [newEvt, ...prev]);
         } else if (payload.eventType === 'UPDATE') {
           const updatedEvt = mapEventFromDb(payload.new);
-          setEvents(prev => prev.map(e => e.id === updatedEvt.id ? updatedEvt : m));
+          setEvents(prev => prev.map(e => e.id === updatedEvt.id ? updatedEvt : e));
         } else if (payload.eventType === 'DELETE') {
           setEvents(prev => prev.filter(e => e.id !== payload.old.id));
         }
@@ -1063,8 +1068,12 @@ export const AppProvider = ({ children }) => {
     showToast("Registration cancelled for member", "RSVP Removed", "warning");
   };
 
-  // Reset database back to rich seed data
+  // Reset database back to rich seed data (STRICTLY Owner-only)
   const resetToSeedData = () => {
+    if (currentRole !== 'owner') {
+      showToast("Access Restricted: Only Owner can reset data.", "Permission Denied", "warning");
+      return;
+    }
     setMembers(INITIAL_MEMBERS);
     setEvents(INITIAL_EVENTS);
     setOffers(INITIAL_OFFERS);
@@ -1091,7 +1100,7 @@ export const AppProvider = ({ children }) => {
       registerMemberForEvent,
       unregisterMemberFromEvent,
       currentRole,
-      setCurrentRole,
+      // setCurrentRole REMOVED — role is derived from authenticated session only (Principle of Least Privilege)
       activeTab,
       setActiveTab,
       apiConfig,
