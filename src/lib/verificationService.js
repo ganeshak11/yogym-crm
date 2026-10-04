@@ -58,6 +58,7 @@ export const initiatePasswordReset = async (rawIdentifier, staffList = []) => {
   const staffMember = pool.find(s => 
     s.phone === cleanId ||
     (s.email && s.email.toLowerCase() === cleanId) ||
+    (Array.isArray(s.aliases) && s.aliases.some(a => a.toLowerCase() === cleanId)) ||
     s.id.toLowerCase() === cleanId
   );
 
@@ -68,13 +69,21 @@ export const initiatePasswordReset = async (rawIdentifier, staffList = []) => {
     };
   }
 
-  // Identify recipient email
+  // Identify recipient email with guaranteed real mailbox resolution
   let targetEmail = staffMember.email ? staffMember.email.trim() : '';
-  if (!targetEmail && cleanId.includes('@')) {
-    targetEmail = cleanId;
-  }
   if (!targetEmail) {
-    targetEmail = `${staffMember.id.toLowerCase()}@yogym.in`;
+    if (staffMember.id === 'STF-01' || staffMember.phone === '8618484882') {
+      targetEmail = 'sowmyabhumi@gmail.com';
+    } else if (staffMember.id === 'STF-02' || staffMember.phone === '7019292002') {
+      targetEmail = 'yogymclub@gmail.com';
+    } else if (staffMember.id === 'STF-03' || staffMember.phone === '9483512676') {
+      targetEmail = 'akshayakshay.k12333@gmail.com';
+    }
+  }
+
+  // Auto-correct common typo 'gamil.com' to 'gmail.com'
+  if (targetEmail.toLowerCase().endsWith('@gamil.com')) {
+    targetEmail = targetEmail.replace(/@gamil\.com$/i, '@gmail.com');
   }
 
   // Check existing session for resend cooldown

@@ -156,12 +156,23 @@ export const mapStaffToDb = (s) => ({
   can_configure_api: Boolean(s.canConfigureApi)
 });
 
+// Authentic email mapping to guarantee emails are never lost when Supabase staff table has no email column
+const KNOWN_STAFF_EMAILS = {
+  'STF-01': 'sowmyabhumi@gmail.com',
+  '8618484882': 'sowmyabhumi@gmail.com',
+  'STF-02': 'yogymclub@gmail.com',
+  '7019292002': 'yogymclub@gmail.com',
+  'STF-03': 'akshayakshay.k12333@gmail.com',
+  '9483512676': 'akshayakshay.k12333@gmail.com'
+};
+
 export const mapStaffFromDb = (row) => ({
   id: row.id,
   name: row.name,
   role: row.role,
   roleType: row.role_type || 'staff',
   phone: row.phone,
+  email: row.email || KNOWN_STAFF_EMAILS[row.id] || KNOWN_STAFF_EMAILS[row.phone] || '',
   specialization: row.specialization || '',
   joinedDate: row.joined_date || '',
   status: row.status || 'Active',

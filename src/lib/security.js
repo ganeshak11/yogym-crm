@@ -18,6 +18,7 @@ export const DEFAULT_CREDENTIALS = [
     name: 'Master Som',
     phone: '8618484882',
     email: 'sowmyabhumi@gmail.com',
+    aliases: ['sowmyabhumi@gamil.com', 'som@yogym.in', 'som'],
     role: 'Owner / Super Admin',
     roleType: 'owner',
     // SHA-256 hash of: Som#Gym@Mys9848!
@@ -31,6 +32,7 @@ export const DEFAULT_CREDENTIALS = [
     name: 'Gym Desk',
     phone: '7019292002',
     email: 'yogymclub@gmail.com',
+    aliases: ['desk@yogym.in', 'desk'],
     role: 'Gym Desk Administrator',
     roleType: 'staff',
     // SHA-256 hash of: Desk#7019&YogymS
@@ -44,6 +46,7 @@ export const DEFAULT_CREDENTIALS = [
     name: 'Tech Co-Admin',
     phone: '9483512676',
     email: 'akshayakshay.k12333@gmail.com',
+    aliases: ['admin@yogym.in', 'akshay', 'admin'],
     role: 'Technical Co-Admin',
     roleType: 'owner',
     // SHA-256 hash of: Tech@9483*Admin#
@@ -164,10 +167,11 @@ export const verifyCredentials = async (identifier, pin, staffList = []) => {
     });
   }
 
-  // Find staff by phone, email, or ID
+  // Find staff by phone, email, aliases, or ID
   const staffMember = pool.find(s =>
     s.phone === cleanId ||
     (s.email && s.email.toLowerCase() === cleanId) ||
+    (Array.isArray(s.aliases) && s.aliases.some(a => a.toLowerCase() === cleanId)) ||
     s.id.toLowerCase() === cleanId
   );
 

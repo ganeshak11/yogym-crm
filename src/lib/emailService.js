@@ -25,10 +25,10 @@ export const getEmailConfig = () => {
     },
     resend: {
       apiKey: env.VITE_RESEND_API_KEY || '',
-      fromEmail: env.VITE_RESEND_FROM_EMAIL || 'security@yogym.in'
+      fromEmail: env.VITE_RESEND_FROM_EMAIL || 'yogymclub@gmail.com'
     },
     senderName: 'Som YOGYM Security',
-    senderEmail: 'security@yogym.in'
+    senderEmail: 'yogymclub@gmail.com'
   };
 };
 

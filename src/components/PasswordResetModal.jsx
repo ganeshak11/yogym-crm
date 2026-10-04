@@ -405,7 +405,7 @@ export const PasswordResetModal = ({
           <form onSubmit={handleInitiateReset}>
             <div style={{ marginBottom: '18px' }}>
               <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', color: '#CBD5E1', marginBottom: '6px', letterSpacing: '0.04em' }}>
-                Registered User ID / Corporate Email / Phone
+                Registered User ID / Email / Phone
               </label>
               <div style={{ position: 'relative' }}>
                 <Mail size={16} color="#64748B" style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)' }} />
@@ -415,7 +415,7 @@ export const PasswordResetModal = ({
                   autoFocus
                   value={identifier}
                   onChange={e => { setIdentifier(e.target.value); setErrorMessage(''); }}
-                  placeholder="e.g. som@yogym.in or 8618484882 or STF-01"
+                  placeholder="e.g. sowmyabhumi@gmail.com, 8618484882, or STF-01"
                   style={{
                     width: '100%',
                     background: 'rgba(30, 41, 59, 0.8)',
@@ -431,7 +431,7 @@ export const PasswordResetModal = ({
                 />
               </div>
               <div style={{ fontSize: '11.5px', color: '#94A3B8', marginTop: '6px', lineHeight: '1.4' }}>
-                Enter your internal credentials. A 6-digit cryptographic verification code will be dispatched to your registered corporate email.
+                Enter your internal credentials. A 6-digit cryptographic verification code will be dispatched to your registered email address.
               </div>
             </div>
 

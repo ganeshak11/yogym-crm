@@ -238,11 +238,20 @@ export const AppProvider = ({ children }) => {
     }
   });
 
-  // Staff Members State
+  // Staff Members State — enriched with authentic emails and aliases
   const [staff, setStaff] = useState(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.STAFF);
-      return saved ? JSON.parse(saved) : STAFF_MEMBERS;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map(s => {
+            const def = STAFF_MEMBERS.find(d => d.id === s.id || d.phone === s.phone);
+            return def ? { ...s, email: def.email, aliases: def.aliases } : s;
+          });
+        }
+      }
+      return STAFF_MEMBERS;
     } catch {
       return STAFF_MEMBERS;
     }
@@ -352,7 +361,12 @@ export const AppProvider = ({ children }) => {
           setOffers(offersRes.data.map(mapOfferFromDb));
         }
         if (staffRes.data && staffRes.data.length > 0) {
-          setStaff(staffRes.data.map(mapStaffFromDb));
+          const mappedStaff = staffRes.data.map(mapStaffFromDb);
+          const enrichedStaff = mappedStaff.map(s => {
+            const def = STAFF_MEMBERS.find(d => d.id === s.id || d.phone === s.phone);
+            return def ? { ...s, email: def.email, aliases: def.aliases } : s;
+          });
+          setStaff(enrichedStaff);
         }
 
         setCloudSyncStatus('connected');
