@@ -19,7 +19,11 @@ export const CloudSyncModal = ({ isOpen, onClose }) => {
     isSupabaseConfigured, 
     cloudSyncStatus, 
     isSyncing, 
-    syncLocalToCloud,
+    currentRole,
+    deviceData,
+    devicePlan,
+    uploadDeviceData,
+    clearDeviceData,
     members,
     attendance,
     events,
@@ -200,51 +204,33 @@ export const CloudSyncModal = ({ isOpen, onClose }) => {
             </div>
           </div>
 
-          {/* If Supabase is connected: Offer Sync Button */}
-          {isSupabaseConfigured && (
-            <div 
-              style={{
-                padding: '20px',
-                borderRadius: '12px',
-                background: '#F0FDF4',
-                border: '1px solid #BBF7D0',
-                marginBottom: '28px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '16px'
-              }}
-            >
-              <div>
-                <h4 style={{ margin: 0, fontSize: '14px', fontWeight: '800', color: '#166534' }}>
-                  Sync Local Data to Supabase Database
-                </h4>
-                <p style={{ margin: '4px 0 0 0', fontSize: '12.5px', color: '#15803D' }}>
-                  Upload any local members, check-ins, or events to your PostgreSQL tables now.
-                </p>
+          {/* Records older versions kept only in this browser */}
+          {isSupabaseConfigured && currentRole === 'owner' && devicePlan && deviceData.members.length + deviceData.attendance.length > 0 && (
+            <div style={{ border: '1px solid #FDE68A', background: '#FFFBEB', borderRadius: '12px', padding: '16px', marginBottom: '24px', fontSize: '13px', color: '#78350F', lineHeight: 1.5 }}>
+              <h4 style={{ margin: '0 0 6px', fontSize: '14px' }}>Older records on this device</h4>
+              <p style={{ margin: '0 0 10px' }}>
+                Not in the cloud: {devicePlan.members.length} members, {devicePlan.attendance.length} visits, {devicePlan.events.length} events and {devicePlan.offers.length} offers.
+              </p>
+              {devicePlan.conflicts.length > 0 && (
+                <>
+                  <p style={{ margin: '0 0 6px' }}>These members have a different end date here. Check each one and edit the member if the cloud date is wrong:</p>
+                  <ul style={{ margin: '0 0 10px', paddingLeft: '18px' }}>
+                    {devicePlan.conflicts.map(c => <li key={c.id}>{c.name}: cloud {c.cloudEnd}, this device {c.deviceEnd}</li>)}
+                  </ul>
+                </>
+              )}
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                {devicePlan.members.length + devicePlan.attendance.length + devicePlan.events.length + devicePlan.offers.length > 0 ? (
+                  <button className="btn btn-glass-primary btn-sm" onClick={uploadDeviceData} disabled={isSyncing}>
+                    {isSyncing ? <RefreshCw size={15} className="spin" /> : <UploadCloud size={15} />}
+                    <span>{isSyncing ? 'Uploading...' : 'Upload to cloud'}</span>
+                  </button>
+                ) : (
+                  <button className="btn btn-sm" onClick={() => { if (window.confirm('Delete the older copy from this browser? The cloud records stay.')) clearDeviceData(); }}>
+                    Delete this older copy
+                  </button>
+                )}
               </div>
-              <button
-                onClick={syncLocalToCloud}
-                disabled={isSyncing}
-                style={{
-                  background: '#16A34A',
-                  color: '#FFFFFF',
-                  border: 'none',
-                  padding: '10px 18px',
-                  borderRadius: '8px',
-                  fontWeight: '700',
-                  fontSize: '13px',
-                  cursor: isSyncing ? 'not-allowed' : 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  boxShadow: '0 2px 4px rgba(22, 163, 74, 0.25)',
-                  flexShrink: 0
-                }}
-              >
-                {isSyncing ? <RefreshCw size={15} className="spin" /> : <UploadCloud size={15} />}
-                <span>{isSyncing ? 'Uploading...' : 'Push to Cloud'}</span>
-              </button>
             </div>
           )}
 
@@ -327,7 +313,7 @@ export const CloudSyncModal = ({ isOpen, onClose }) => {
                   Run Database Schema SQL
                 </div>
                 <p style={{ fontSize: '12.5px', color: '#64748B', margin: '3px 0 8px 0', lineHeight: 1.4 }}>
-                  In your Supabase dashboard, go to <strong>SQL Editor</strong>, open <code>supabase/schema.sql</code> from this repository, paste the script and click <strong>RUN</strong>. This creates all 5 tables, RLS policies, and initial records.
+                  In your Supabase dashboard, go to <strong>SQL Editor</strong>, run <code>supabase/schema.sql</code>, then follow <code>docs/ROLLOUT.md</code> to create staff sign-ins and run <code>supabase/002_secure_access.sql</code>.
                 </p>
                 <button
                   onClick={handleCopySqlNotice}

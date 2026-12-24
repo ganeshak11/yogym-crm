@@ -30,11 +30,10 @@ const EditMemberForm = ({ member, onClose, onSave, staff }) => {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.name.trim() || !formData.phone.trim()) return;
-    onSave(member.id, formData);
-    onClose();
+    if (await onSave(member.id, formData)) onClose();
   };
 
   return (

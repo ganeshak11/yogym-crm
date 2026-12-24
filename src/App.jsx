@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { LoginPage } from './components/LoginPage';
+import { SetPasswordPanel } from './components/PasswordResetModal';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
 import { MobileNav } from './components/MobileNav';
@@ -62,8 +63,11 @@ const AccessRestrictedFallback = ({ moduleName }) => (
 );
 
 const AppContent = () => {
-  const { activeTab, isAuthenticated, currentRole } = useApp();
+  const { activeTab, authReady, mustSetPassword, setMustSetPassword, isAuthenticated, currentRole } = useApp();
   const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
+
+  if (!authReady) return <p role="status" style={{ padding: '40px', textAlign: 'center' }}>Loading...</p>;
+  if (mustSetPassword) return <SetPasswordPanel onDone={() => setMustSetPassword(false)} />;
 
   // Auth Guard: Show Login Page if not authenticated
   if (!isAuthenticated) {

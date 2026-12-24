@@ -159,54 +159,6 @@ export const WHATSAPP_TEMPLATES = [
   }
 ];
 
-export const STAFF_MEMBERS = [
-  {
-    id: "STF-01",
-    name: "Master Som",
-    role: "Owner / Super Admin",
-    roleType: "owner",
-    phone: "8618484882",
-    email: "sowmyabhumi@gmail.com",
-    aliases: ["sowmyabhumi@gamil.com", "som@yogym.in", "som"],
-    specialization: "Superior Business Management, Strength & Overall Gym Direction",
-    joinedDate: "2020-01-01",
-    status: "Active",
-    canViewAnalytics: true,
-    canSendBroadcasts: true,
-    canConfigureApi: true
-  },
-  {
-    id: "STF-02",
-    name: "Gym Desk",
-    role: "Gym Desk Administrator",
-    roleType: "staff",
-    phone: "7019292002",
-    email: "yogymclub@gmail.com",
-    aliases: ["desk@yogym.in", "desk"],
-    specialization: "Official WhatsApp Desk, Check-In Terminal & Subscription Operations",
-    joinedDate: "2022-01-01",
-    status: "Active",
-    canViewAnalytics: false,
-    canSendBroadcasts: true,
-    canConfigureApi: false
-  },
-  {
-    id: "STF-03",
-    name: "Tech Co-Admin",
-    role: "Technical Co-Admin",
-    roleType: "owner",
-    phone: "9483512676",
-    email: "akshayakshay.k12333@gmail.com",
-    aliases: ["admin@yogym.in", "akshay", "admin"],
-    specialization: "Full WhatsApp CRM, Mass Broadcasting, Analytics & System Governance",
-    joinedDate: "2023-01-01",
-    status: "Active",
-    canViewAnalytics: true,
-    canSendBroadcasts: true,
-    canConfigureApi: true
-  }
-];
-
 // Historical Monthly Analytics Data (Strictly member counts, subscription tenures, retention %, churn %, gym vs yoga - 0 payments!)
 export const HISTORICAL_ANALYTICS = [
   { month: "Oct 2025", totalActive: 142, gymActive: 82, yogaActive: 44, hybridActive: 16, renewals: 38, newJoins: 22, churned: 5, retentionRate: 88.4 },

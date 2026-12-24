@@ -1,18 +1,16 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { 
-  SYSTEM_CONFIG, 
-  INITIAL_MEMBERS, 
-  INITIAL_EVENTS, 
-  INITIAL_OFFERS, 
-  WHATSAPP_TEMPLATES, 
-  STAFF_MEMBERS,
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import {
+  SYSTEM_CONFIG,
+  INITIAL_EVENTS,
+  INITIAL_OFFERS,
+  WHATSAPP_TEMPLATES,
   HISTORICAL_ANALYTICS,
-  SEASONALITY_INSIGHTS,
-  INITIAL_ATTENDANCE
+  SEASONALITY_INSIGHTS
 } from '../data/initialData';
-import { 
-  supabase, 
+import {
+  supabase,
   isSupabaseConfigured,
+  setRememberDevice,
   mapMemberToDb,
   mapMemberFromDb,
   mapAttendanceToDb,
@@ -24,96 +22,78 @@ import {
   mapStaffToDb,
   mapStaffFromDb
 } from '../lib/supabase';
-import { 
-  getActiveSession, 
-  verifyCredentials, 
-  clearSession 
-} from '../lib/security';
+import {
+  todayStr,
+  addDays,
+  calculateDaysRemaining,
+  computeLifecycleStatus,
+  computeEndDate,
+  freezeMember,
+  resumeMember,
+  renewMember,
+  entryProblem,
+  nextId,
+  planDeviceUpload
+} from '../lib/membership';
+
+export { calculateDaysRemaining, computeLifecycleStatus, computeEndDate };
 
 const AppContext = createContext();
 
-// Production Storage Keys (Clean production slate, zero mock data)
-const STORAGE_KEYS = {
-  MEMBERS: 'yogym_crm_members_prod_v4',
-  EVENTS: 'yogym_crm_events_prod_v4',
-  OFFERS: 'yogym_crm_offers_prod_v4',
-  CURRENT_ROLE: 'yogym_crm_role_prod_v4',
-  API_CONFIG: 'yogym_crm_apiconfig_prod_v4',
-  GLOBAL_CHAT: 'yogym_crm_chat_log_prod_v4',
-  STAFF: 'yogym_crm_staff_prod_v4',
-  ATTENDANCE: 'yogym_crm_attendance_prod_v4'
+const API_CONFIG_KEY = 'yogym_crm_apiconfig_prod_v4';
+
+// Older versions kept records only in this browser. They are read here so the owner can upload them, never written.
+const DEVICE_KEYS = {
+  members: 'yogym_crm_members_prod_v4',
+  attendance: 'yogym_crm_attendance_prod_v4',
+  events: 'yogym_crm_events_prod_v4',
+  offers: 'yogym_crm_offers_prod_v4'
 };
 
-// Purge legacy mock data and VULNERABLE keys from browser storage if present
-if (typeof window !== 'undefined' && window.localStorage) {
+const readDeviceData = () => Object.fromEntries(Object.entries(DEVICE_KEYS).map(([name, key]) => {
   try {
-    const legacyKeys = [
-      'yogym_crm_members_v1', 
-      'yogym_crm_attendance_v1', 
-      'yogym_crm_members_v2', 
-      'yogym_crm_attendance_v2',
-      'yogym_crm_members_prod_v1',
-      'yogym_crm_members_prod_v2',
-      'yogym_crm_members_prod_v3',
-      'yogym_crm_attendance_prod_v1',
-      'yogym_crm_attendance_prod_v2',
-      'yogym_crm_attendance_prod_v3',
-      'yogym_crm_staff_v1',
-      'yogym_crm_staff_v2',
-      // SECURITY: Purge the vulnerable client-side password override system
-      'yogym_staff_custom_pins_v1',
-      'yogym_staff_custom_pins_v2',
-      'yogym_staff_custom_pins_v3',
-      // SECURITY: Purge any email provider config that could be tampered
-      'yogym_email_provider_config_v1',
-      'yogym_email_provider_config_v2'
-    ];
-    legacyKeys.forEach(k => window.localStorage.removeItem(k));
+    const rows = JSON.parse(localStorage.getItem(key));
+    return [name, Array.isArray(rows) ? rows : []];
   } catch {
-    // Silent cleanup failure
+    return [name, []];
   }
+}));
+
+// The old sign-in and its cached staff list are no longer used.
+try {
+  ['yogym_auth_session_v2', 'yogym_auth_session_v3', 'yogym_auth_session_v4', 'yogym_crm_staff_prod_v4', 'yogym_crm_role_prod_v4', 'yogym_crm_chat_log_prod_v4']
+    .forEach(key => { localStorage.removeItem(key); sessionStorage.removeItem(key); });
+} catch {
+  // Storage is blocked; nothing to clean.
 }
 
-// Helper: Calculate days difference between two dates
-export const calculateDaysRemaining = (endDateStr) => {
-  if (!endDateStr) return 0;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const end = new Date(endDateStr);
-  end.setHours(0, 0, 0, 0);
-  const diffTime = end.getTime() - today.getTime();
-  return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+// Reset and invite emails return here with the type in the address. Read it before Supabase clears it.
+const openedFromEmailLink = typeof window !== 'undefined' && /type=(recovery|invite)/.test(window.location.hash);
+
+const explain = (error) => {
+  if (error.code === 'P0001') return error.message;
+  if (error.code === '42501') return 'Your account is not allowed to do this.';
+  if (error.code === '23505') return 'That record already exists. Refresh and try again.';
+  if (/fetch|network/i.test(error.message || '')) return 'Could not reach the database. Check the internet connection.';
+  return error.message || 'The database refused the change.';
 };
 
-// Helper: Compute member's current subscription lifecycle status
-export const computeLifecycleStatus = (member) => {
-  if (member.isFrozen) return 'Frozen';
-  const days = calculateDaysRemaining(member.endDate);
-  if (days > 7) return 'Active';
-  if (days > 0 && days <= 7) return 'Expiring Soon';
-  if (days === 0) return 'Expiring Today';
-  if (days < 0 && days >= -3) return 'Grace Period';
-  return 'Expired';
-};
+const fillTemplate = (text, m) => text
+  .replace(/{{name}}|{name}/g, () => m.name)
+  .replace(/{{program}}/g, () => m.program)
+  .replace(/{{end_date}}/g, () => formatDateDMY(m.endDate));
 
-// Helper: Calculate new end date based on duration
-export const computeEndDate = (startDateStr, durationStr) => {
-  const start = startDateStr ? new Date(startDateStr) : new Date();
-  const result = new Date(start);
-  
-  if (durationStr === '1 Month') {
-    result.setMonth(result.getMonth() + 1);
-  } else if (durationStr === '3 Months') {
-    result.setMonth(result.getMonth() + 3);
-  } else if (durationStr === '6 Months') {
-    result.setMonth(result.getMonth() + 6);
-  } else if (durationStr === '12 Months') {
-    result.setFullYear(result.getFullYear() + 1);
-  } else {
-    result.setMonth(result.getMonth() + 1);
-  }
-  return result.toISOString().split('T')[0];
-};
+const buildMessage = (member, type, message, ownerAlert) => ({
+  id: `msg-${crypto.randomUUID()}`,
+  timestamp: new Date().toISOString(),
+  sender: SYSTEM_CONFIG.businessPhone,
+  recipient: member.phone,
+  recipientName: member.name,
+  type,
+  message,
+  status: 'Delivered',
+  ownerAlert
+});
 
 // Helper: Format date as Day / Month / Year (DD/MM/YYYY) - Day first!
 export const formatDateDMY = (dateInput) => {
@@ -150,46 +130,18 @@ export const formatDateWord = (dateInput) => {
   return formatDateDMY(dateInput);
 };
 
+// Replace a row, or add it: newest first, or last when atEnd.
+const upsertRow = (rows, row, atEnd = false) => {
+  if (rows.some(r => r.id === row.id)) return rows.map(r => (r.id === row.id ? row : r));
+  return atEnd ? [...rows, row] : [row, ...rows];
+};
+
 export const AppProvider = ({ children }) => {
-  // Members State
-  const [members, setMembers] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.MEMBERS);
-      return saved ? JSON.parse(saved) : INITIAL_MEMBERS;
-    } catch {
-      return INITIAL_MEMBERS;
-    }
-  });
-
-  // Events & Offers
-  const [events, setEvents] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.EVENTS);
-      return saved ? JSON.parse(saved) : INITIAL_EVENTS;
-    } catch {
-      return INITIAL_EVENTS;
-    }
-  });
-
-  const [offers, setOffers] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.OFFERS);
-      return saved ? JSON.parse(saved) : INITIAL_OFFERS;
-    } catch {
-      return INITIAL_OFFERS;
-    }
-  });
-
-  // Role Access (Owner vs Staff) - Strictly bound to verified active session (Principle of Least Privilege)
-  const [currentRole, setCurrentRole] = useState(() => {
-    try {
-      const active = getActiveSession();
-      if (active?.user?.roleType) return active.user.roleType;
-      return 'staff';
-    } catch {
-      return 'staff';
-    }
-  });
+  const [members, setMembers] = useState([]);
+  const [attendance, setAttendance] = useState([]);
+  const [events, setEvents] = useState([]);
+  const [offers, setOffers] = useState([]);
+  const [staff, setStaff] = useState([]);
 
   // Active Navigation Tab
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -197,7 +149,7 @@ export const AppProvider = ({ children }) => {
   // WhatsApp API Settings
   const [apiConfig, setApiConfig] = useState(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEYS.API_CONFIG);
+      const saved = localStorage.getItem(API_CONFIG_KEY);
       return saved ? JSON.parse(saved) : {
         businessPhone: SYSTEM_CONFIG.businessPhone,
         ownerPhone: SYSTEM_CONFIG.ownerPhone,
@@ -222,878 +174,519 @@ export const AppProvider = ({ children }) => {
     }
   });
 
-  // Selected Member for Actions (Modal / Drawers)
-  const [selectedMemberForDetail, setSelectedMemberForDetail] = useState(null);
-  const [selectedMemberForChat, setSelectedMemberForChat] = useState(null);
-  const [selectedMemberForRenew, setSelectedMemberForRenew] = useState(null);
-  const [selectedMemberForEdit, setSelectedMemberForEdit] = useState(null);
+  // Open windows hold an ID, so they always show the member's current record.
+  const [detailId, setDetailId] = useState(null);
+  const [chatId, setChatId] = useState(null);
+  const [renewId, setRenewId] = useState(null);
+  const [editId, setEditId] = useState(null);
+  const findMember = (id) => members.find(m => m.id === id) || null;
 
-  // Daily Attendance Check-In State
-  const [attendance, setAttendance] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.ATTENDANCE);
-      return saved ? JSON.parse(saved) : INITIAL_ATTENDANCE;
-    } catch {
-      return INITIAL_ATTENDANCE;
-    }
-  });
-
-  // Staff Members State — enriched with authentic emails and aliases
-  const [staff, setStaff] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.STAFF);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed.map(s => {
-            const def = STAFF_MEMBERS.find(d => d.id === s.id || d.phone === s.phone);
-            return def ? { ...s, email: def.email, aliases: def.aliases } : s;
-          });
-        }
-      }
-      return STAFF_MEMBERS;
-    } catch {
-      return STAFF_MEMBERS;
-    }
-  });
-
-  // Toast notifications
   const [toast, setToast] = useState(null);
+  const showToast = useCallback((message, title = 'Notification', type = 'gold') => {
+    const id = Date.now() + Math.random();
+    setToast({ id, title, message, type });
+    setTimeout(() => setToast(current => (current?.id === id ? null : current)), 4500);
+  }, []);
 
-  // Staff Authentication & Session
-  const [session, setSession] = useState(() => getActiveSession());
-  const isAuthenticated = Boolean(session);
-  const currentUser = session?.user || null;
+  // ==========================================
+  // SIGN-IN (Supabase Auth). The staff table decides who gets in and with which role.
+  // ==========================================
+  const [authReady, setAuthReady] = useState(!isSupabaseConfigured);
+  const [userId, setUserId] = useState(null);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [authError, setAuthError] = useState('');
+  const [mustSetPassword, setMustSetPassword] = useState(openedFromEmailLink);
+  const isAuthenticated = Boolean(currentUser);
+  const currentRole = currentUser?.roleType || 'staff';
 
-  // Cloud Sync State
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session) setUserId(data.session.user.id);
+      else {
+        if (openedFromEmailLink) setAuthError('That email link has expired or was already used. Ask for a new one.');
+        setMustSetPassword(false);
+        setAuthReady(true);
+      }
+    });
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') setMustSetPassword(true);
+      setUserId(session?.user?.id || null);
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!supabase || !userId) return;
+    let active = true;
+    supabase.rpc('my_staff_profile').then(async ({ data, error }) => {
+      if (!active) return;
+      if (data?.[0]) {
+        setAuthError('');
+        setCurrentUser(mapStaffFromDb(data[0]));
+      } else {
+        // Finish signing out before showing the message, so the next sign-in is not undone.
+        await supabase.auth.signOut({ scope: 'local' });
+        setAuthError(error ? explain(error) : 'This email is not on the staff list. Ask the owner to add you.');
+      }
+      setAuthReady(true);
+    });
+    return () => {
+      active = false;
+      setCurrentUser(null);
+      [setMembers, setAttendance, setEvents, setOffers, setStaff].forEach(clear => clear([]));
+      [setDetailId, setChatId, setRenewId, setEditId].forEach(close => close(null));
+      setActiveTab('dashboard');
+    };
+  }, [userId]);
+
+  const login = async (email, password, rememberMe = true) => {
+    setAuthError('');
+    setRememberDevice(rememberMe);
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+    if (!error) return { success: true };
+    const wrong = error.code === 'invalid_credentials';
+    return { success: false, error: wrong ? 'That email and password do not match.' : error.code === 'email_not_confirmed' ? 'Open the link in your confirmation email first.' : explain(error) };
+  };
+
+  const logout = async () => {
+    await supabase.auth.signOut({ scope: 'local' });
+    showToast('Logged out of Som YOGYM CRM safely.', 'Session Ended', 'blue');
+  };
+
+  // ==========================================
+  // CLOUD DATA
+  // ==========================================
   const [cloudSyncStatus, setCloudSyncStatus] = useState(isSupabaseConfigured ? 'connecting' : 'offline');
   const [isCloudModalOpen, setIsCloudModalOpen] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
+  const signedInId = currentUser?.id;
 
-  const login = async (identifier, pin, _rememberMe = true) => {
-    const res = await verifyCredentials(identifier, pin, staff);
-    if (res.success) {
-      setSession(res.session);
-      setCurrentRole(res.session.user.roleType);
-      showToast(`Namaste ${res.session.user.name}! Studio terminal unlocked.`, "Authenticated", "gold");
-      return { success: true };
+  const loadCloudData = useCallback(async () => {
+    setCloudSyncStatus('syncing');
+    const results = await Promise.all([
+      supabase.from('members').select('*').order('created_at', { ascending: false }),
+      supabase.from('attendance').select('*').order('created_at', { ascending: false }),
+      supabase.from('events').select('*').order('date', { ascending: true }),
+      supabase.from('offers').select('*').order('valid_until', { ascending: true }),
+      supabase.from('staff').select('*').order('created_at', { ascending: true })
+    ]);
+    const failed = results.find(r => r.error);
+    if (failed) {
+      setCloudSyncStatus('error');
+      showToast(explain(failed.error), 'Could Not Load Records', 'warning');
+      return null;
     }
-    return res;
+    return results.map(r => r.data);
+  }, [showToast]);
+
+  useEffect(() => {
+    if (!signedInId) return;
+    let active = true;
+    const refresh = async () => {
+      const data = await loadCloudData();
+      if (!active || !data) return;
+      setMembers(data[0].map(mapMemberFromDb));
+      setAttendance(data[1].map(mapAttendanceFromDb));
+      setEvents(data[2].map(mapEventFromDb));
+      setOffers(data[3].map(mapOfferFromDb));
+      setStaff(data[4].map(mapStaffFromDb));
+      setCloudSyncStatus('connected');
+    };
+    refresh();
+
+    const listen = (channel, table, map, setRows) => channel.on('postgres_changes', { event: '*', schema: 'public', table }, (payload) => {
+      if (!active) return;
+      if (payload.eventType === 'DELETE') setRows(prev => prev.filter(r => r.id !== payload.old.id));
+      else setRows(prev => upsertRow(prev, map(payload.new)));
+    });
+    let channel = supabase.channel('yogym-realtime-sync');
+    channel = listen(channel, 'members', mapMemberFromDb, setMembers);
+    channel = listen(channel, 'attendance', mapAttendanceFromDb, setAttendance);
+    channel = listen(channel, 'events', mapEventFromDb, setEvents);
+    channel = listen(channel, 'offers', mapOfferFromDb, setOffers);
+    channel = listen(channel, 'staff', mapStaffFromDb, setStaff);
+    channel.subscribe();
+    return () => { active = false; supabase.removeChannel(channel); };
+  }, [signedInId, loadCloudData]);
+
+  // Every change goes to the database first. The screen changes only once it is saved.
+  const save = async (query) => {
+    let result;
+    try { result = await query; } catch (error) { result = { error }; }
+    const { data, error } = result;
+    if (!error && !(Array.isArray(data) && data.length === 0)) return true;
+    showToast(error ? explain(error) : 'Your account cannot change this record, or it was removed.', 'Not Saved', 'warning');
+    return false;
   };
 
-  const logout = () => {
-    clearSession();
-    setSession(null);
-    setCurrentRole('staff');
-    try {
-      localStorage.removeItem(STORAGE_KEYS.CURRENT_ROLE);
-    } catch {
-      // ignore
-    }
-    showToast("Logged out of Som YOGYM CRM safely.", "Session Ended", "blue");
+  // entries: [{ member, message }]
+  const logMessages = async (entries) => {
+    if (!entries.length) return true;
+    if (!await save(supabase.rpc('log_messages', { entries: entries.map(e => ({ member_id: e.member.id, message: e.message })) }))) return false;
+    const byId = new Map(entries.map(e => [e.member.id, e.message]));
+    setMembers(prev => prev.map(m => {
+      const msg = byId.get(m.id);
+      return msg && !m.communicationHistory.some(x => x.id === msg.id) ? { ...m, communicationHistory: [msg, ...m.communicationHistory] } : m;
+    }));
+    return true;
   };
 
-  // Sync to localStorage as fallback cache
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.ATTENDANCE, JSON.stringify(attendance));
-  }, [attendance]);
+  const saveMember = async (next) => {
+    // Messages are added separately so two devices cannot overwrite each other's history.
+    const { communication_history: _history, ...row } = mapMemberToDb(next);
+    if (!await save(supabase.from('members').update(row).eq('id', next.id).select('id'))) return false;
+    setMembers(prev => prev.map(m => (m.id === next.id ? { ...next, communicationHistory: m.communicationHistory } : m)));
+    return true;
+  };
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify(members));
-  }, [members]);
+  // Records that older versions left only in this browser
+  const [deviceData, setDeviceData] = useState(readDeviceData);
+  const devicePlan = useMemo(() => {
+    if (cloudSyncStatus !== 'connected') return null;
+    const sample = new Set([...INITIAL_EVENTS, ...INITIAL_OFFERS].map(x => x.id));
+    const missing = (local, cloud) => local.filter(x => !sample.has(x.id) && !cloud.some(c => c.id === x.id));
+    const plan = planDeviceUpload(deviceData, { members, attendance });
+    return { ...plan, events: missing(deviceData.events, events), offers: missing(deviceData.offers, offers) };
+  }, [deviceData, cloudSyncStatus, members, attendance, events, offers]);
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(events));
-  }, [events]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.OFFERS, JSON.stringify(offers));
-  }, [offers]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.CURRENT_ROLE, currentRole);
-  }, [currentRole]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.STAFF, JSON.stringify(staff));
-  }, [staff]);
-
-  const showToast = useCallback((message, title = "Notification", type = "gold") => {
-    setToast({ id: Date.now(), title, message, type });
-    setTimeout(() => {
-      setToast(null);
-    }, 4500);
-  }, []);
-
-  // ==========================================
-  // SUPABASE REALTIME & CLOUD SYNC
-  // ==========================================
-  useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) {
-      return;
-    }
-
-    let isSubscribed = true;
-
-    const fetchCloudData = async () => {
-      setCloudSyncStatus('syncing');
-      try {
-        const [membersRes, attendanceRes, eventsRes, offersRes, staffRes] = await Promise.all([
-          supabase.from('members').select('*').order('created_at', { ascending: false }),
-          supabase.from('attendance').select('*').order('created_at', { ascending: false }),
-          supabase.from('events').select('*').order('date', { ascending: true }),
-          supabase.from('offers').select('*').order('valid_until', { ascending: true }),
-          supabase.from('staff').select('*').order('created_at', { ascending: true })
-        ]);
-
-        if (!isSubscribed) return;
-
-        if (membersRes.data && membersRes.data.length > 0) {
-          setMembers(membersRes.data.map(mapMemberFromDb));
-        }
-        if (attendanceRes.data && attendanceRes.data.length > 0) {
-          setAttendance(attendanceRes.data.map(mapAttendanceFromDb));
-        }
-        if (eventsRes.data && eventsRes.data.length > 0) {
-          setEvents(eventsRes.data.map(mapEventFromDb));
-        }
-        if (offersRes.data && offersRes.data.length > 0) {
-          setOffers(offersRes.data.map(mapOfferFromDb));
-        }
-        if (staffRes.data && staffRes.data.length > 0) {
-          const mappedStaff = staffRes.data.map(mapStaffFromDb);
-          const enrichedStaff = mappedStaff.map(s => {
-            const def = STAFF_MEMBERS.find(d => d.id === s.id || d.phone === s.phone);
-            return def ? { ...s, email: def.email, aliases: def.aliases } : s;
-          });
-          setStaff(enrichedStaff);
-        }
-
-        setCloudSyncStatus('connected');
-      } catch (err) {
-        console.warn('Supabase fetch notice:', err);
-        setCloudSyncStatus('error');
-      }
-    };
-
-    fetchCloudData();
-
-    // Setup Supabase Realtime channel
-    const channel = supabase.channel('yogym-realtime-sync')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'members' }, (payload) => {
-        if (!isSubscribed) return;
-        if (payload.eventType === 'INSERT') {
-          const newMem = mapMemberFromDb(payload.new);
-          setMembers(prev => prev.some(m => m.id === newMem.id) ? prev : [newMem, ...prev]);
-        } else if (payload.eventType === 'UPDATE') {
-          const updatedMem = mapMemberFromDb(payload.new);
-          setMembers(prev => prev.map(m => m.id === updatedMem.id ? updatedMem : m));
-        } else if (payload.eventType === 'DELETE') {
-          setMembers(prev => prev.filter(m => m.id !== payload.old.id));
-        }
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance' }, (payload) => {
-        if (!isSubscribed) return;
-        if (payload.eventType === 'INSERT') {
-          const newAtt = mapAttendanceFromDb(payload.new);
-          setAttendance(prev => prev.some(a => a.id === newAtt.id) ? prev : [newAtt, ...prev]);
-        } else if (payload.eventType === 'DELETE') {
-          setAttendance(prev => prev.filter(a => a.id !== payload.old.id));
-        }
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'events' }, (payload) => {
-        if (!isSubscribed) return;
-        if (payload.eventType === 'INSERT') {
-          const newEvt = mapEventFromDb(payload.new);
-          setEvents(prev => prev.some(e => e.id === newEvt.id) ? prev : [newEvt, ...prev]);
-        } else if (payload.eventType === 'UPDATE') {
-          const updatedEvt = mapEventFromDb(payload.new);
-          setEvents(prev => prev.map(e => e.id === updatedEvt.id ? updatedEvt : e));
-        } else if (payload.eventType === 'DELETE') {
-          setEvents(prev => prev.filter(e => e.id !== payload.old.id));
-        }
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'offers' }, (payload) => {
-        if (!isSubscribed) return;
-        if (payload.eventType === 'INSERT') {
-          const newOff = mapOfferFromDb(payload.new);
-          setOffers(prev => prev.some(o => o.id === newOff.id) ? prev : [newOff, ...prev]);
-        } else if (payload.eventType === 'UPDATE') {
-          const updatedOff = mapOfferFromDb(payload.new);
-          setOffers(prev => prev.map(o => o.id === updatedOff.id ? updatedOff : o));
-        } else if (payload.eventType === 'DELETE') {
-          setOffers(prev => prev.filter(o => o.id !== payload.old.id));
-        }
-      })
-      .subscribe();
-
-    return () => {
-      isSubscribed = false;
-      supabase.removeChannel(channel);
-    };
-  }, []);
-
-  // Upload local data to Supabase Cloud
-  const syncLocalToCloud = async () => {
-    if (!isSupabaseConfigured || !supabase) {
-      showToast("Supabase is not configured yet. Add credentials in .env.local first!", "Cloud Sync Error", "warning");
-      return;
-    }
+  const uploadDeviceData = async () => {
+    if (!devicePlan || isSyncing) return;
     setIsSyncing(true);
     try {
-      // Upsert members
-      const dbMembers = members.map(mapMemberToDb);
-      const { error: memErr } = await supabase.from('members').upsert(dbMembers, { onConflict: 'id' });
-      if (memErr) throw memErr;
-
-      // Upsert attendance
-      const dbAttendance = attendance.map(mapAttendanceToDb);
-      const { error: attErr } = await supabase.from('attendance').upsert(dbAttendance, { onConflict: 'id' });
-      if (attErr) throw attErr;
-
-      // Upsert events
-      const dbEvents = events.map(mapEventToDb);
-      const { error: evtErr } = await supabase.from('events').upsert(dbEvents, { onConflict: 'id' });
-      if (evtErr) throw evtErr;
-
-      // Upsert offers
-      const dbOffers = offers.map(mapOfferToDb);
-      const { error: offErr } = await supabase.from('offers').upsert(dbOffers, { onConflict: 'id' });
-      if (offErr) throw offErr;
-
-      // Upsert staff
-      const dbStaff = staff.map(mapStaffToDb);
-      const { error: stfErr } = await supabase.from('staff').upsert(dbStaff, { onConflict: 'id' });
-      if (stfErr) throw stfErr;
-
+      const jobs = [
+        ['members', devicePlan.members.map(mapMemberToDb)],
+        ['attendance', devicePlan.attendance.map(mapAttendanceToDb)],
+        ['events', devicePlan.events.map(e => mapEventToDb({ ...e, attendees: (e.attendees || []).map(id => devicePlan.idMap.get(id) || id) }))],
+        ['offers', devicePlan.offers.map(mapOfferToDb)]
+      ];
+      for (const [table, rows] of jobs) {
+        if (rows.length && !await save(supabase.from(table).insert(rows).select('id'))) return;
+      }
+      const data = await loadCloudData();
+      if (!data) return;
+      setMembers(data[0].map(mapMemberFromDb));
+      setAttendance(data[1].map(mapAttendanceFromDb));
+      setEvents(data[2].map(mapEventFromDb));
+      setOffers(data[3].map(mapOfferFromDb));
       setCloudSyncStatus('connected');
-      showToast("All local records successfully synced to Supabase PostgreSQL database!", "Cloud Sync Success", "gold");
-    } catch (err) {
-      console.error("Cloud sync failed:", err);
-      showToast(`Cloud sync encountered an issue: ${err.message || 'Check database permissions'}`, "Sync Failed", "warning");
+      showToast(`${devicePlan.members.length} members and ${devicePlan.attendance.length} visits uploaded.`, 'Upload Complete', 'gold');
     } finally {
       setIsSyncing(false);
     }
   };
 
-  // Add Member
-  const addMember = (memberData) => {
-    const newId = `YGM-${1000 + members.length + 1}`;
-    const startDate = memberData.startDate || new Date().toISOString().split('T')[0];
+  const clearDeviceData = () => {
+    Object.values(DEVICE_KEYS).forEach(key => localStorage.removeItem(key));
+    setDeviceData(readDeviceData());
+  };
+
+  // ==========================================
+  // MEMBERS
+  // ==========================================
+  const addMember = async (memberData) => {
+    const startDate = memberData.startDate || todayStr();
     const duration = memberData.planDuration || '3 Months';
     const endDate = memberData.endDate || computeEndDate(startDate, duration);
-
-    // Initial Welcome WhatsApp Message
-    const welcomeMsg = {
-      id: `msg-${Date.now()}`,
-      timestamp: new Date().toISOString(),
-      sender: SYSTEM_CONFIG.businessPhone,
-      recipient: memberData.phone,
-      recipientName: memberData.name,
-      type: "Welcome & Subscription Started",
-      message: `Namaste ${memberData.name}! Welcome to Som YOGYM - The Bench Of Fitness! Your ${duration} ${memberData.program} subscription is active from ${formatDateDMY(startDate)} to ${formatDateDMY(endDate)}. Desk: +91 ${SYSTEM_CONFIG.businessPhone}`,
-      status: "Delivered",
-      ownerAlert: `New Member Registered: ${memberData.name} (${memberData.program} - ${duration})`
-    };
-
     const newMember = {
-      id: newId,
-      name: memberData.name,
-      phone: memberData.phone,
-      email: memberData.email || "",
-      emergencyContact: memberData.emergencyContact || "",
-      gender: memberData.gender || "Not Specified",
-      dateOfBirth: memberData.dateOfBirth || "",
+      id: nextId(members, 'YGM-', 1001),
+      name: memberData.name.trim(),
+      phone: memberData.phone.trim(),
+      email: memberData.email || '',
+      emergencyContact: memberData.emergencyContact || '',
+      gender: memberData.gender || 'Not Specified',
+      dateOfBirth: memberData.dateOfBirth || '',
       joinedDate: startDate,
-      program: memberData.program || "Gym",
+      program: memberData.program || 'Gym',
       planDuration: duration,
-      startDate: startDate,
-      endDate: endDate,
-      fitnessGoal: memberData.fitnessGoal || "General Fitness & Health",
-      healthConditions: memberData.healthConditions || "None reported",
-      trainerAssigned: memberData.trainerAssigned || "Master Som",
-      batchTime: memberData.batchTime || "Morning (06:00 AM - 07:30 AM)",
-      notes: memberData.notes || "Newly enrolled member",
+      startDate,
+      endDate,
+      fitnessGoal: memberData.fitnessGoal || 'General Fitness & Health',
+      healthConditions: memberData.healthConditions || 'None reported',
+      trainerAssigned: memberData.trainerAssigned || 'Master Som',
+      batchTime: memberData.batchTime || 'Morning (06:00 AM - 07:30 AM)',
+      notes: memberData.notes || 'Newly enrolled member',
       isFrozen: false,
-      communicationHistory: [welcomeMsg]
+      frozenOn: '',
+      communicationHistory: []
     };
+    newMember.communicationHistory = [buildMessage(newMember, 'Welcome & Subscription Started',
+      `Namaste ${newMember.name}! Welcome to Som YOGYM - The Bench Of Fitness! Your ${duration} ${newMember.program} subscription is active from ${formatDateDMY(startDate)} to ${formatDateDMY(endDate)}. Desk: +91 ${SYSTEM_CONFIG.businessPhone}`,
+      `New Member Registered: ${newMember.name} (${newMember.program} - ${duration})`)];
 
-    setMembers(prev => [newMember, ...prev]);
-
-    if (isSupabaseConfigured && supabase) {
-      supabase.from('members').insert([mapMemberToDb(newMember)]).catch(err => {
-        console.warn('Supabase member insert notice:', err);
-      });
-    }
-
-    showToast(`Member ${memberData.name} enrolled! Welcome alert sent via +91 ${SYSTEM_CONFIG.businessPhone} and owner alert to +91 ${SYSTEM_CONFIG.ownerPhone}`, "Member Enrolled", "blue");
+    if (!await save(supabase.from('members').insert(mapMemberToDb(newMember)))) return null;
+    setMembers(prev => upsertRow(prev, newMember));
+    showToast(`${newMember.name} enrolled as ${newMember.id}.`, 'Member Enrolled', 'blue');
     return newMember;
   };
 
-  // Update Member
-  const updateMember = (id, fields) => {
-    let updatedTarget = null;
-    setMembers(prev => prev.map(m => {
-      if (m.id === id) {
-        updatedTarget = { ...m, ...fields };
-        return updatedTarget;
-      }
-      return m;
-    }));
-
-    if (isSupabaseConfigured && supabase && updatedTarget) {
-      supabase.from('members').update(mapMemberToDb(updatedTarget)).eq('id', id).catch(err => {
-        console.warn('Supabase member update notice:', err);
-      });
-    }
-
-    showToast("Member profile updated successfully", "Updated", "blue");
-  };
-
-  // Delete Member (Strictly restricted to Owner)
-  const deleteMember = (id) => {
-    if (currentRole !== 'owner') {
-      showToast("Access Restricted: Only Owner / Head Coach can permanently delete member records.", "Permission Denied", "warning");
+  const updateMember = async (id, fields) => {
+    const member = findMember(id);
+    if (!member) return false;
+    if (fields.startDate && fields.endDate && fields.endDate < fields.startDate) {
+      showToast('The end date must be after the start date.', 'Not Saved', 'warning');
       return false;
     }
-    const target = members.find(m => m.id === id);
-    setMembers(prev => prev.filter(m => m.id !== id));
-
-    if (isSupabaseConfigured && supabase) {
-      supabase.from('members').delete().eq('id', id).catch(err => {
-        console.warn('Supabase member delete notice:', err);
-      });
-    }
-
-    showToast(`Member ${target?.name || id} removed from records`, "Deleted", "warning");
-    if (selectedMemberForDetail?.id === id) setSelectedMemberForDetail(null);
-    if (selectedMemberForChat?.id === id) setSelectedMemberForChat(null);
+    if (!await saveMember({ ...member, ...fields })) return false;
+    showToast('Member profile updated successfully', 'Updated', 'blue');
     return true;
   };
 
-  // Quick Renew Subscription (ZERO PAYMENTS!)
-  const renewSubscription = (memberId, duration, customStartDate = null) => {
-    let renewedMember = null;
-    setMembers(prev => prev.map(m => {
-      if (m.id === memberId) {
-        const days = calculateDaysRemaining(m.endDate);
-        const baseStart = (days > 0) ? m.endDate : (customStartDate || new Date().toISOString().split('T')[0]);
-        const newEndDate = computeEndDate(baseStart, duration);
-
-        const renewalMessage = {
-          id: `msg-${Date.now()}`,
-          timestamp: new Date().toISOString(),
-          sender: SYSTEM_CONFIG.businessPhone,
-          recipient: m.phone,
-          recipientName: m.name,
-          type: "Subscription Renewal Confirmation",
-          message: `Thank you ${m.name}! Your Som YOGYM ${m.program} subscription has been renewed for ${duration}. New End Date: ${formatDateDMY(newEndDate)}. Stay disciplined! Desk: +91 ${SYSTEM_CONFIG.businessPhone}`,
-          status: "Delivered",
-          ownerAlert: `Renewal Confirmed: ${m.name} renewed for ${duration} (${m.program}) until ${formatDateDMY(newEndDate)}`
-        };
-
-        renewedMember = {
-          ...m,
-          planDuration: duration,
-          startDate: baseStart,
-          endDate: newEndDate,
-          isFrozen: false,
-          communicationHistory: [renewalMessage, ...m.communicationHistory]
-        };
-        return renewedMember;
-      }
-      return m;
-    }));
-
-    if (isSupabaseConfigured && supabase && renewedMember) {
-      supabase.from('members').update(mapMemberToDb(renewedMember)).eq('id', memberId).catch(err => {
-        console.warn('Supabase member renew notice:', err);
-      });
+  const deleteMember = async (id) => {
+    if (currentRole !== 'owner') {
+      showToast('Only the owner can permanently delete member records.', 'Permission Denied', 'warning');
+      return false;
     }
-
-    const member = members.find(m => m.id === memberId);
-    showToast(
-      `Subscription renewed for ${member?.name}! Confirmation sent from +91 ${SYSTEM_CONFIG.businessPhone}, owner notified at +91 ${SYSTEM_CONFIG.ownerPhone}`,
-      "Subscription Renewed",
-      "gold"
-    );
+    const target = findMember(id);
+    if (!await save(supabase.from('members').delete().eq('id', id).select('id'))) return false;
+    setMembers(prev => prev.filter(m => m.id !== id));
+    setAttendance(prev => prev.filter(a => a.memberId !== id));
+    setEvents(prev => prev.map(e => {
+      const attendees = (e.attendees || []).filter(x => x !== id);
+      return { ...e, attendees, registeredCount: attendees.length };
+    }));
+    showToast(`Member ${target?.name || id} removed from records`, 'Deleted', 'warning');
+    return true;
   };
 
-  // Toggle Freeze
-  const toggleFreezeSubscription = (memberId) => {
-    let toggledMember = null;
-    setMembers(prev => prev.map(m => {
-      if (m.id === memberId) {
-        const nextState = !m.isFrozen;
-        const msg = {
-          id: `msg-${Date.now()}`,
-          timestamp: new Date().toISOString(),
-          sender: SYSTEM_CONFIG.businessPhone,
-          recipient: m.phone,
-          recipientName: m.name,
-          type: nextState ? "Subscription Paused" : "Subscription Resumed",
-          message: nextState 
-            ? `Hello ${m.name}, your Som YOGYM pass is paused as requested. Your remaining days are protected.` 
-            : `Welcome back ${m.name}! Your Som YOGYM pass has resumed. See you in the studio today!`,
-          status: "Delivered",
-          ownerAlert: `Membership ${nextState ? 'Paused' : 'Resumed'}: ${m.name}`
-        };
-        toggledMember = {
-          ...m,
-          isFrozen: nextState,
-          communicationHistory: [msg, ...m.communicationHistory]
-        };
-        return toggledMember;
-      }
-      return m;
-    }));
-
-    if (isSupabaseConfigured && supabase && toggledMember) {
-      supabase.from('members').update(mapMemberToDb(toggledMember)).eq('id', memberId).catch(err => {
-        console.warn('Supabase freeze update notice:', err);
-      });
-    }
-
-    showToast("Subscription status updated", "Status Changed", "info");
+  const renewSubscription = async (memberId, duration, customStartDate = null) => {
+    const member = findMember(memberId);
+    if (!member) return false;
+    const next = renewMember(member, duration, customStartDate);
+    if (!await saveMember(next)) return false;
+    await logMessages([{ member, message: buildMessage(member, 'Subscription Renewal Confirmation',
+      `Thank you ${member.name}! Your Som YOGYM ${member.program} subscription has been renewed for ${duration}. New End Date: ${formatDateDMY(next.endDate)}. Stay disciplined! Desk: +91 ${SYSTEM_CONFIG.businessPhone}`,
+      `Renewal Confirmed: ${member.name} renewed for ${duration} (${member.program}) until ${formatDateDMY(next.endDate)}`) }]);
+    showToast(`${member.name} renewed until ${formatDateDMY(next.endDate)}.`, 'Subscription Renewed', 'gold');
+    return true;
   };
 
-  // Send Direct 1-on-1 WhatsApp Message
-  const sendDirectWhatsAppMessage = (memberId, messageText, messageType = "Custom WhatsApp Message") => {
-    const member = members.find(m => m.id === memberId);
-    if (!member) return;
+  const toggleFreezeSubscription = async (memberId) => {
+    const member = findMember(memberId);
+    if (!member) return false;
+    const freezing = !member.isFrozen;
+    if (freezing && calculateDaysRemaining(member.endDate) < 0) {
+      showToast('This plan has ended. Renew it instead of freezing it.', 'Cannot Freeze', 'warning');
+      return false;
+    }
+    const next = freezing ? freezeMember(member) : resumeMember(member);
+    if (!await saveMember(next)) return false;
+    await logMessages([{ member, message: buildMessage(member, freezing ? 'Subscription Paused' : 'Subscription Resumed',
+      freezing
+        ? `Hello ${member.name}, your Som YOGYM pass is paused as requested. Your remaining days are protected.`
+        : `Welcome back ${member.name}! Your Som YOGYM pass has resumed and is valid until ${formatDateDMY(next.endDate)}.`,
+      `Membership ${freezing ? 'Paused' : 'Resumed'}: ${member.name}`) }]);
+    if (freezing) showToast(`${member.name}'s plan is frozen. The end date moves when it resumes.`, 'Plan Frozen', 'info');
+    else if (!member.frozenOn) showToast('Resumed, but the freeze date was never recorded. Check the end date and edit it if needed.', 'Check End Date', 'warning');
+    else showToast(`${member.name} can train until ${formatDateDMY(next.endDate)}.`, 'Plan Resumed', 'info');
+    return true;
+  };
 
-    const newMsg = {
-      id: `msg-${Date.now()}`,
-      timestamp: new Date().toISOString(),
-      sender: SYSTEM_CONFIG.businessPhone,
-      recipient: member.phone,
-      recipientName: member.name,
-      type: messageType,
-      message: messageText,
-      status: "Delivered",
-      ownerAlert: `Message sent to ${member.name}: "${messageText.substring(0, 40)}..."`
+  // ==========================================
+  // MESSAGES
+  // ==========================================
+  const sendDirectWhatsAppMessage = async (memberId, messageText, messageType = 'Custom WhatsApp Message') => {
+    const member = findMember(memberId);
+    if (!member) return false;
+    if (!await logMessages([{ member, message: buildMessage(member, messageType, messageText, `Message sent to ${member.name}: "${messageText.substring(0, 40)}..."`) }])) return false;
+    showToast(`Message for ${member.name} saved to their history.`, 'Message Logged', 'gold');
+    return true;
+  };
+
+  const runDailyExpiryScan = async () => {
+    const today = todayStr();
+    const alerts = {
+      7: ['Expiry Reminder (7 Days)', m => `Namaste ${m.name}! Your Som YOGYM ${m.program} pass will expire in 7 days on ${formatDateDMY(m.endDate)}. Renew early to secure your trainer slot. Front Desk: +91 ${SYSTEM_CONFIG.businessPhone}`],
+      3: ['Expiry Reminder (3 Days)', m => `Important: Only 3 days left on your Som YOGYM plan (${formatDateDMY(m.endDate)}). Don't break your training habit! Reply to renew with Master Som.`],
+      0: ['Expiry Day Final Alert', m => `Dear ${m.name}, today (${formatDateDMY(m.endDate)}) is the final day of your active Som YOGYM pass. Stop by the desk or reply to continue seamlessly!`]
     };
-
-    let updatedHistory = [];
-    setMembers(prev => prev.map(m => {
-      if (m.id === memberId) {
-        updatedHistory = [newMsg, ...m.communicationHistory];
-        return {
-          ...m,
-          communicationHistory: updatedHistory
-        };
-      }
-      return m;
-    }));
-
-    if (isSupabaseConfigured && supabase) {
-      supabase.from('members').update({ communication_history: updatedHistory }).eq('id', memberId).catch(err => {
-        console.warn('Supabase whatsapp history notice:', err);
+    const birthday = ['Birthday Greetings', m => `Happy Birthday ${m.name}! Wishing you radiant health, strength, and inner calm from the entire family at Som YOGYM - The Bench Of Fitness!`];
+    const entries = [];
+    let birthdays = 0;
+    members.forEach(m => {
+      const isBirthday = Boolean(m.dateOfBirth) && m.dateOfBirth.slice(5) === today.slice(5);
+      const due = [isBirthday && birthday, !m.isFrozen && alerts[calculateDaysRemaining(m.endDate, today)]].filter(Boolean)
+        // Running the scan twice in a day must not repeat a message.
+        .filter(([type]) => !m.communicationHistory.some(x => x.type === type && todayStr(new Date(x.timestamp)) === today));
+      due.forEach(([type, text]) => {
+        if (type === birthday[0]) birthdays++;
+        entries.push({ member: m, message: buildMessage(m, type, text(m), `Automated Scan: ${m.name} -> ${type}`) });
       });
-    }
-
-    showToast(`WhatsApp sent to ${member.name} (+91 ${member.phone}) from ${SYSTEM_CONFIG.businessPhone}`, "WhatsApp Dispatched", "gold");
+    });
+    // One message per member per save, so nobody with two loses one.
+    const rounds = [entries.filter((e, i) => entries.findIndex(x => x.member.id === e.member.id) === i)];
+    rounds.push(entries.filter(e => !rounds[0].includes(e)));
+    for (const round of rounds) if (!await logMessages(round)) return;
+    showToast(entries.length ? `${entries.length - birthdays} expiry notices and ${birthdays} birthday wishes logged.` : 'Nothing new to log today.', 'Expiry Scan Complete', 'blue');
   };
 
-  // Daily Expiry Scanner Trigger
-  const runDailyExpiryScan = () => {
-    let expiryCount = 0;
-    let birthdayCount = 0;
-    const todayStr = new Date().toISOString().split('T')[0];
-    const todayMonthDay = todayStr.substring(5); // "MM-DD"
-    const membersToCloudUpdate = [];
-
-    const updated = members.map(m => {
-      const days = calculateDaysRemaining(m.endDate);
-      const isBirthday = m.dateOfBirth && m.dateOfBirth.endsWith(todayMonthDay);
-      const newMessages = [...m.communicationHistory];
-
-      let alertType = null;
-      let alertText = null;
-
-      if (isBirthday) {
-        birthdayCount++;
-        alertType = "Birthday Greetings";
-        alertText = `Happy Birthday ${m.name}! Wishing you radiant health, strength, and inner calm from the entire family at Som YOGYM - The Bench Of Fitness!`;
-      } else if (days === 7) {
-        expiryCount++;
-        alertType = "Expiry Reminder (7 Days)";
-        alertText = `Namaste ${m.name}! Your Som YOGYM ${m.program} pass will expire in 7 days on ${formatDateDMY(m.endDate)}. Renew early to secure your trainer slot. Front Desk: +91 ${SYSTEM_CONFIG.businessPhone}`;
-      } else if (days === 3) {
-        expiryCount++;
-        alertType = "Expiry Reminder (3 Days)";
-        alertText = `Important: Only 3 days left on your Som YOGYM plan (${formatDateDMY(m.endDate)}). Don't break your training habit! Reply to renew with Master Som.`;
-      } else if (days === 0) {
-        expiryCount++;
-        alertType = "Expiry Day Final Alert";
-        alertText = `Dear ${m.name}, today (${formatDateDMY(m.endDate)}) is the final day of your active Som YOGYM pass. Stop by the desk or reply to continue seamlessly!`;
-      }
-
-      if (alertType && alertText) {
-        newMessages.unshift({
-          id: `scan-${Date.now()}-${m.id}`,
-          timestamp: new Date().toISOString(),
-          sender: SYSTEM_CONFIG.businessPhone,
-          recipient: m.phone,
-          recipientName: m.name,
-          type: alertType,
-          message: alertText,
-          status: "Delivered",
-          ownerAlert: `Automated Scan: ${m.name} -> ${alertType}`
-        });
-
-        const updatedM = { ...m, communicationHistory: newMessages };
-        membersToCloudUpdate.push(updatedM);
-        return updatedM;
-      }
-
-      return m;
-    });
-
-    setMembers(updated);
-
-    if (isSupabaseConfigured && supabase && membersToCloudUpdate.length > 0) {
-      membersToCloudUpdate.forEach(m => {
-        supabase.from('members').update({ communication_history: m.communicationHistory }).eq('id', m.id).catch(console.warn);
-      });
+  const dispatchBroadcast = async (targetAudience, messageText, title = 'Announcement') => {
+    if (!messageText?.trim()) {
+      showToast('This has no message text to send yet.', 'Nothing Sent', 'warning');
+      return 0;
     }
-
-    showToast(
-      `Daily Scanner Complete: Dispatched ${expiryCount} expiry notices and ${birthdayCount} birthday wishes via +91 ${SYSTEM_CONFIG.businessPhone}. Owner digest delivered to +91 ${SYSTEM_CONFIG.ownerPhone}!`,
-      "Daily Expiry Automation Executed",
-      "blue"
-    );
-  };
-
-  // Mass Broadcast Dispatcher
-  const dispatchBroadcast = (targetAudience, messageText, title = "Announcement") => {
-    let recipients = [];
-    if (targetAudience === 'all') {
-      recipients = members;
-    } else if (targetAudience === 'active') {
-      recipients = members.filter(m => computeLifecycleStatus(m) === 'Active');
-    } else if (targetAudience === 'expiring_soon') {
-      recipients = members.filter(m => ['Expiring Soon', 'Expiring Today'].includes(computeLifecycleStatus(m)));
-    } else if (targetAudience === 'expired') {
-      recipients = members.filter(m => ['Expired', 'Grace Period'].includes(computeLifecycleStatus(m)));
-    } else if (targetAudience === 'gym') {
-      recipients = members.filter(m => m.program === 'Gym');
-    } else if (targetAudience === 'yoga') {
-      recipients = members.filter(m => m.program === 'Yoga');
-    } else if (targetAudience === 'hybrid') {
-      recipients = members.filter(m => m.program === 'Hybrid');
-    } else {
-      recipients = members;
+    const inAudience = {
+      active: m => computeLifecycleStatus(m) === 'Active',
+      expiring_soon: m => ['Expiring Soon', 'Expiring Today'].includes(computeLifecycleStatus(m)),
+      expired: m => ['Expired', 'Grace Period'].includes(computeLifecycleStatus(m)),
+      gym: m => m.program === 'Gym',
+      yoga: m => m.program === 'Yoga',
+      hybrid: m => m.program === 'Hybrid'
+    }[targetAudience] || (() => true);
+    const recipients = members.filter(inAudience);
+    if (!recipients.length) {
+      showToast('No members match this audience.', 'Nothing Sent', 'warning');
+      return 0;
     }
-
-    const recipientIds = new Set(recipients.map(r => r.id));
-
-    const updated = members.map(m => {
-      if (recipientIds.has(m.id)) {
-        const broadcastMsg = {
-          id: `bcast-${Date.now()}-${m.id}`,
-          timestamp: new Date().toISOString(),
-          sender: SYSTEM_CONFIG.businessPhone,
-          recipient: m.phone,
-          recipientName: m.name,
-          type: `Mass Broadcast: ${title}`,
-          message: messageText.replace('{name}', m.name),
-          status: "Delivered",
-          ownerAlert: `Broadcast sent to ${recipients.length} members`
-        };
-        return {
-          ...m,
-          communicationHistory: [broadcastMsg, ...m.communicationHistory]
-        };
-      }
-      return m;
-    });
-
-    setMembers(updated);
-
-    showToast(
-      `Broadcast dispatched to ${recipients.length} members from +91 ${SYSTEM_CONFIG.businessPhone}. Owner alert dispatched to +91 ${SYSTEM_CONFIG.ownerPhone}!`,
-      "Mass Broadcast Sent",
-      "gold"
-    );
-
+    const ok = await logMessages(recipients.map(m => ({ member: m, message: buildMessage(m, `Mass Broadcast: ${title}`, fillTemplate(messageText, m), `Broadcast sent to ${recipients.length} members`) })));
+    if (!ok) return 0;
+    showToast(`Broadcast logged for ${recipients.length} members.`, 'Broadcast Logged', 'gold');
     return recipients.length;
   };
 
-  // Add Event
-  const addEvent = (eventData) => {
-    const newEvent = {
-      id: `evt-${Date.now()}`,
-      status: "Open",
-      registeredCount: 0,
-      attendees: [],
-      ...eventData
-    };
-    setEvents(prev => [newEvent, ...prev]);
-
-    if (isSupabaseConfigured && supabase) {
-      supabase.from('events').insert([mapEventToDb(newEvent)]).catch(console.warn);
-    }
-
-    showToast(`Event "${eventData.title}" created successfully!`, "Event Scheduled", "gold");
-  };
-
-  // Add Offer
-  const addOffer = (offerData) => {
-    const newOffer = {
-      id: `off-${Date.now()}`,
-      ...offerData
-    };
-    setOffers(prev => [newOffer, ...prev]);
-
-    if (isSupabaseConfigured && supabase) {
-      supabase.from('offers').insert([mapOfferToDb(newOffer)]).catch(console.warn);
-    }
-
-    showToast(`Offer "${offerData.title}" created!`, "Offer Published", "gold");
-  };
-
-  // Add Staff Member
-  const addStaff = (staffData) => {
-    const nextNum = staff.length + 1;
-    const newStaff = {
-      id: `STF-${String(nextNum).padStart(2, '0')}`,
-      status: 'Active',
-      joinedDate: staffData.joinedDate || new Date().toISOString().split('T')[0],
-      roleType: staffData.roleType || 'staff',
-      canViewAnalytics: staffData.roleType === 'owner',
-      canSendBroadcasts: staffData.roleType === 'owner',
-      canConfigureApi: staffData.roleType === 'owner',
-      name: staffData.name || '',
-      role: staffData.role || 'Fitness Coach',
-      phone: staffData.phone || '',
-      email: staffData.email || '',
-      emergencyContact: staffData.emergencyContact || '',
-      specialization: staffData.specialization || 'Fitness & Training',
-      batchAssigned: staffData.batchAssigned || 'General Shifts',
-      salaryNotes: 'Non-payment administrative record'
-    };
-    setStaff(prev => [...prev, newStaff]);
-
-    if (isSupabaseConfigured && supabase) {
-      supabase.from('staff').insert([mapStaffToDb(newStaff)]).catch(console.warn);
-    }
-
-    showToast(`Staff member ${newStaff.name} added to the team!`, "Staff Added", "blue");
-    return newStaff;
-  };
-
-  // Remove Staff Member
-  const removeStaff = (staffId) => {
-    const target = staff.find(s => s.id === staffId);
-    if (target?.roleType === 'owner' && staff.filter(s => s.roleType === 'owner').length <= 1) {
-      showToast("Master Som (Owner) cannot be removed. At least one owner is required.", "Action Restricted", "warning");
-      return false;
-    }
-    setStaff(prev => prev.filter(s => s.id !== staffId));
-
-    if (isSupabaseConfigured && supabase) {
-      supabase.from('staff').delete().eq('id', staffId).catch(console.warn);
-    }
-
-    showToast(`Staff member ${target?.name || staffId} removed`, "Staff Removed", "warning");
+  // ==========================================
+  // EVENTS & OFFERS
+  // ==========================================
+  const addEvent = async (eventData) => {
+    const newEvent = { id: `evt-${Date.now()}`, status: 'Open', registeredCount: 0, attendees: [], ...eventData };
+    if (!await save(supabase.from('events').insert(mapEventToDb(newEvent)))) return false;
+    setEvents(prev => upsertRow(prev, newEvent));
+    showToast(`Event "${eventData.title}" created successfully!`, 'Event Scheduled', 'gold');
     return true;
   };
 
-  // Attendance Check-in
-  const checkInMember = (memberId, customBatch = null, sendWhatsApp = true) => {
-    const member = members.find(m => m.id === memberId);
-    if (!member) return false;
+  const addOffer = async (offerData) => {
+    const newOffer = { id: `off-${Date.now()}`, ...offerData };
+    if (!await save(supabase.from('offers').insert(mapOfferToDb(newOffer)))) return false;
+    setOffers(prev => upsertRow(prev, newOffer));
+    showToast(`Offer "${offerData.title}" created!`, 'Offer Published', 'gold');
+    return true;
+  };
 
-    const todayStr = new Date().toISOString().split('T')[0];
-    const now = new Date();
-    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+  const saveAttendees = async (evt, attendees) => {
+    const change = { attendees, registeredCount: attendees.length };
+    if (!await save(supabase.from('events').update({ attendees, registered_count: attendees.length }).eq('id', evt.id).select('id'))) return false;
+    setEvents(prev => prev.map(e => (e.id === evt.id ? { ...e, ...change } : e)));
+    return true;
+  };
 
-    // Check if already checked in today
-    const alreadyCheckedIn = attendance.find(a => a.memberId === memberId && a.date === todayStr);
-    if (alreadyCheckedIn) {
-      showToast(`${member.name} is already checked in today at ${alreadyCheckedIn.checkInTime}`, "Already Checked In", "info");
+  const registerMemberForEvent = async (eventId, memberId) => {
+    const member = findMember(memberId);
+    const evt = events.find(e => e.id === eventId);
+    if (!member || !evt) return false;
+    const attendees = evt.attendees || [];
+    if (attendees.includes(memberId)) {
+      showToast(`${member.name} is already registered for this event`, 'Already Registered', 'info');
       return false;
     }
+    if (attendees.length >= evt.capacity) {
+      showToast(`Event "${evt.title}" has reached maximum capacity (${evt.capacity})`, 'Event Full', 'warning');
+      return false;
+    }
+    if (!await saveAttendees(evt, [...attendees, memberId])) return false;
+    await logMessages([{ member, message: buildMessage(member, `Event RSVP: ${evt.title}`,
+      `Namaste ${member.name}! Your spot has been confirmed for "${evt.title}" on ${formatDateDMY(evt.date)} at ${evt.time} (${evt.venue}). We look forward to seeing you! - Som YOGYM`,
+      `Event RSVP: ${member.name} -> ${evt.title}`) }]);
+    showToast(`${member.name} is registered.`, 'Event RSVP Confirmed', 'gold');
+    return true;
+  };
 
-    // Calculate streak
-    const yesterday = new Date(now);
-    yesterday.setDate(yesterday.getDate() - 1);
-    const yesterdayStr = yesterday.toISOString().split('T')[0];
-    const attendedYesterday = attendance.find(a => a.memberId === memberId && a.date === yesterdayStr);
+  const unregisterMemberFromEvent = async (eventId, memberId) => {
+    const evt = events.find(e => e.id === eventId);
+    if (!evt || !await saveAttendees(evt, (evt.attendees || []).filter(id => id !== memberId))) return false;
+    showToast('Registration cancelled for member', 'RSVP Removed', 'warning');
+    return true;
+  };
 
-    const prevCheckIns = attendance.filter(a => a.memberId === memberId);
-    const lastStreak = prevCheckIns.length > 0 ? (prevCheckIns[0].streak || 1) : 0;
-    const newStreak = attendedYesterday ? lastStreak + 1 : 1;
+  // ==========================================
+  // STAFF
+  // ==========================================
+  const addStaff = async (staffData) => {
+    const isOwner = staffData.roleType === 'owner';
+    const newStaff = {
+      id: nextId(staff, 'STF-', 1, 2),
+      status: 'Active',
+      joinedDate: staffData.joinedDate || todayStr(),
+      roleType: staffData.roleType || 'staff',
+      canViewAnalytics: isOwner,
+      canSendBroadcasts: isOwner,
+      canConfigureApi: isOwner,
+      name: staffData.name.trim(),
+      role: staffData.role || 'Fitness Coach',
+      phone: staffData.phone.trim(),
+      email: staffData.email.trim().toLowerCase(),
+      emergencyContact: staffData.emergencyContact || '',
+      specialization: staffData.specialization || 'Fitness & Training',
+      batchAssigned: staffData.batchAssigned || 'General Shifts'
+    };
+    if (!await save(supabase.from('staff').insert(mapStaffToDb(newStaff)))) return null;
+    setStaff(prev => upsertRow(prev, newStaff, true));
+    showToast(`${newStaff.name} added. They can now choose "First time here?" on the sign-in page.`, 'Staff Added', 'blue');
+    return newStaff;
+  };
 
-    const newAttendanceRecord = {
-      id: `att-${Date.now()}`,
+  const removeStaff = async (staffId) => {
+    const target = staff.find(s => s.id === staffId);
+    if (staffId === currentUser?.id) {
+      showToast('You cannot remove yourself.', 'Action Restricted', 'warning');
+      return false;
+    }
+    if (!await save(supabase.from('staff').delete().eq('id', staffId).select('id'))) return false;
+    setStaff(prev => prev.filter(s => s.id !== staffId));
+    showToast(`${target?.name || staffId} removed. Their access has ended.`, 'Staff Removed', 'warning');
+    return true;
+  };
+
+  // ==========================================
+  // ATTENDANCE
+  // ==========================================
+  const checkInMember = async (memberId, customBatch = null, sendWhatsApp = true) => {
+    const member = findMember(memberId);
+    if (!member) return false;
+    const today = todayStr();
+    const already = attendance.find(a => a.memberId === memberId && a.date === today);
+    if (already) {
+      showToast(`${member.name} is already checked in today at ${already.checkInTime}`, 'Already Checked In', 'info');
+      return false;
+    }
+    const problem = entryProblem(member, today);
+    if (problem) {
+      showToast(`${member.name}: ${problem}`, 'Entry Refused', 'warning');
+      return false;
+    }
+    const yesterday = attendance.find(a => a.memberId === memberId && a.date === addDays(today, -1));
+    const record = {
+      id: `att-${crypto.randomUUID()}`,
       memberId: member.id,
       memberName: member.name,
       phone: member.phone,
       program: member.program,
       batchTime: customBatch || member.batchTime,
       trainer: member.trainerAssigned,
-      date: todayStr,
-      checkInTime: timeStr,
-      streak: newStreak
+      date: today,
+      checkInTime: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
+      streak: yesterday ? (yesterday.streak || 1) + 1 : 1
     };
-
-    setAttendance(prev => [newAttendanceRecord, ...prev]);
-
-    if (isSupabaseConfigured && supabase) {
-      supabase.from('attendance').insert([mapAttendanceToDb(newAttendanceRecord)]).catch(console.warn);
-    }
-
-    // Optional automated WhatsApp workout kudos message
+    if (!await save(supabase.from('attendance').insert(mapAttendanceToDb(record)))) return false;
+    setAttendance(prev => upsertRow(prev, record));
     if (sendWhatsApp) {
-      const workoutMsg = {
-        id: `msg-${Date.now()}`,
-        timestamp: new Date().toISOString(),
-        sender: SYSTEM_CONFIG.businessPhone,
-        recipient: member.phone,
-        recipientName: member.name,
-        type: "Workout Check-In & Streak",
-        message: `🔥 Great workout today at Som YOGYM, ${member.name}! Your attendance streak is now ${newStreak} session${newStreak > 1 ? 's' : ''}. Keep up the iron discipline! - Master Som`,
-        status: "Delivered",
-        ownerAlert: `Check-in: ${member.name} (${member.program}) - Streak ${newStreak}`
-      };
-
-      let updatedHistory = [];
-      setMembers(prev => prev.map(m => {
-        if (m.id === memberId) {
-          updatedHistory = [workoutMsg, ...m.communicationHistory];
-          return {
-            ...m,
-            communicationHistory: updatedHistory
-          };
-        }
-        return m;
-      }));
-
-      if (isSupabaseConfigured && supabase && updatedHistory.length > 0) {
-        supabase.from('members').update({ communication_history: updatedHistory }).eq('id', memberId).catch(console.warn);
-      }
+      await logMessages([{ member, message: buildMessage(member, 'Workout Check-In & Streak',
+        `🔥 Great workout today at Som YOGYM, ${member.name}! Your attendance streak is now ${record.streak} session${record.streak > 1 ? 's' : ''}. Keep up the iron discipline! - Master Som`,
+        `Check-in: ${member.name} (${member.program}) - Streak ${record.streak}`) }]);
     }
-
-    showToast(
-      `Checked in ${member.name}! Streak: ${newStreak} days 🔥 ${sendWhatsApp ? 'Kudos WhatsApp sent.' : ''}`,
-      "Check-In Successful",
-      "blue"
-    );
+    showToast(`Checked in ${member.name}! Streak: ${record.streak} 🔥`, 'Check-In Successful', 'blue');
     return true;
   };
 
-  const removeCheckIn = (attendanceId) => {
+  const removeCheckIn = async (attendanceId) => {
+    if (attendance.find(a => a.id === attendanceId)?.date !== todayStr()) {
+      showToast("Only today's check-ins can be undone.", 'Not Removed', 'warning');
+      return false;
+    }
+    if (!await save(supabase.from('attendance').delete().eq('id', attendanceId).select('id'))) return false;
     setAttendance(prev => prev.filter(a => a.id !== attendanceId));
-
-    if (isSupabaseConfigured && supabase) {
-      supabase.from('attendance').delete().eq('id', attendanceId).catch(console.warn);
-    }
-
-    showToast("Attendance check-in record removed", "Check-in Removed", "warning");
-  };
-
-  // Event RSVP / Attendee Registration
-  const registerMemberForEvent = (eventId, memberId) => {
-    const member = members.find(m => m.id === memberId);
-    if (!member) return false;
-
-    let success = false;
-    let updatedAttendees = [];
-
-    setEvents(prev => prev.map(evt => {
-      if (evt.id === eventId) {
-        const attendees = evt.attendees || [];
-        if (attendees.includes(memberId)) {
-          showToast(`${member.name} is already registered for this event`, "Already Registered", "info");
-          return evt;
-        }
-        if (attendees.length >= evt.capacity) {
-          showToast(`Event "${evt.title}" has reached maximum capacity (${evt.capacity})`, "Event Full", "warning");
-          return evt;
-        }
-
-        updatedAttendees = [...attendees, memberId];
-        success = true;
-
-        const rsvpMsg = {
-          id: `msg-${Date.now()}`,
-          timestamp: new Date().toISOString(),
-          sender: SYSTEM_CONFIG.businessPhone,
-          recipient: member.phone,
-          recipientName: member.name,
-          type: `Event RSVP: ${evt.title}`,
-          message: `Namaste ${member.name}! Your spot has been confirmed for "${evt.title}" on ${formatDateDMY(evt.date)} at ${evt.time} (${evt.venue}). We look forward to seeing you! - Som YOGYM`,
-          status: "Delivered",
-          ownerAlert: `Event RSVP: ${member.name} -> ${evt.title}`
-        };
-
-        let updatedHistory = [rsvpMsg, ...member.communicationHistory];
-        setMembers(p => p.map(m => m.id === memberId ? { ...m, communicationHistory: updatedHistory } : m));
-
-        if (isSupabaseConfigured && supabase) {
-          supabase.from('members').update({ communication_history: updatedHistory }).eq('id', memberId).catch(console.warn);
-        }
-
-        return {
-          ...evt,
-          attendees: updatedAttendees,
-          registeredCount: updatedAttendees.length
-        };
-      }
-      return evt;
-    }));
-
-    if (success && isSupabaseConfigured && supabase) {
-      supabase.from('events').update({
-        attendees: updatedAttendees,
-        registered_count: updatedAttendees.length
-      }).eq('id', eventId).catch(console.warn);
-    }
-
-    if (success) {
-      showToast(`Registered ${member.name} for event! WhatsApp confirmation sent.`, "Event RSVP Confirmed", "gold");
-    }
-    return success;
-  };
-
-  const unregisterMemberFromEvent = (eventId, memberId) => {
-    let updatedAttendees = [];
-    setEvents(prev => prev.map(evt => {
-      if (evt.id === eventId) {
-        updatedAttendees = (evt.attendees || []).filter(id => id !== memberId);
-        return {
-          ...evt,
-          attendees: updatedAttendees,
-          registeredCount: updatedAttendees.length
-        };
-      }
-      return evt;
-    }));
-
-    if (isSupabaseConfigured && supabase) {
-      supabase.from('events').update({
-        attendees: updatedAttendees,
-        registered_count: updatedAttendees.length
-      }).eq('id', eventId).catch(console.warn);
-    }
-
-    showToast("Registration cancelled for member", "RSVP Removed", "warning");
-  };
-
-  // Reset database back to rich seed data (STRICTLY Owner-only)
-  const resetToSeedData = () => {
-    if (currentRole !== 'owner') {
-      showToast("Access Restricted: Only Owner can reset data.", "Permission Denied", "warning");
-      return;
-    }
-    setMembers(INITIAL_MEMBERS);
-    setEvents(INITIAL_EVENTS);
-    setOffers(INITIAL_OFFERS);
-    setStaff(STAFF_MEMBERS);
-    setAttendance(INITIAL_ATTENDANCE);
-    showToast("Database restored to default verified records", "Data Reset", "info");
+    showToast('Attendance check-in record removed', 'Check-in Removed', 'warning');
+    return true;
   };
 
   return (
@@ -1114,7 +707,6 @@ export const AppProvider = ({ children }) => {
       registerMemberForEvent,
       unregisterMemberFromEvent,
       currentRole,
-      // setCurrentRole REMOVED — role is derived from authenticated session only (Principle of Least Privilege)
       activeTab,
       setActiveTab,
       apiConfig,
@@ -1122,6 +714,10 @@ export const AppProvider = ({ children }) => {
       toast,
       showToast,
       // Authentication & Staff Session
+      authReady,
+      authError,
+      mustSetPassword,
+      setMustSetPassword,
       isAuthenticated,
       currentUser,
       login,
@@ -1130,18 +726,21 @@ export const AppProvider = ({ children }) => {
       isSupabaseConfigured,
       cloudSyncStatus,
       isSyncing,
-      syncLocalToCloud,
+      deviceData,
+      devicePlan,
+      uploadDeviceData,
+      clearDeviceData,
       isCloudModalOpen,
       setIsCloudModalOpen,
       // Modals / Drawers
-      selectedMemberForDetail,
-      setSelectedMemberForDetail,
-      selectedMemberForChat,
-      setSelectedMemberForChat,
-      selectedMemberForRenew,
-      setSelectedMemberForRenew,
-      selectedMemberForEdit,
-      setSelectedMemberForEdit,
+      selectedMemberForDetail: findMember(detailId),
+      setSelectedMemberForDetail: (m) => setDetailId(m?.id || null),
+      selectedMemberForChat: findMember(chatId),
+      setSelectedMemberForChat: (m) => setChatId(m?.id || null),
+      selectedMemberForRenew: findMember(renewId),
+      setSelectedMemberForRenew: (m) => setRenewId(m?.id || null),
+      selectedMemberForEdit: findMember(editId),
+      setSelectedMemberForEdit: (m) => setEditId(m?.id || null),
       // Operations
       addMember,
       updateMember,
@@ -1153,7 +752,6 @@ export const AppProvider = ({ children }) => {
       dispatchBroadcast,
       addEvent,
       addOffer,
-      resetToSeedData,
       formatDateDMY,
       formatDateWord
     }}>

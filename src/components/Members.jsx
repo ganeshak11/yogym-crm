@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { todayStr as studioToday } from '../lib/membership';
 import { useApp, calculateDaysRemaining, computeLifecycleStatus, formatDateDMY } from '../context/AppContext';
 import { 
   Users, 
@@ -78,7 +79,7 @@ export const Members = ({ onOpenAddMember }) => {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `YOGYM_Mysuru_Members_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute("download", `YOGYM_Mysuru_Members_${studioToday()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

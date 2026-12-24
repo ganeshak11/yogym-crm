@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { todayStr as studioToday } from '../lib/membership';
 import { useApp, computeLifecycleStatus } from '../context/AppContext';
 import { 
   LayoutDashboard, 
@@ -34,7 +35,7 @@ export const MobileNav = () => {
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = studioToday();
   const todayCheckedInCount = (attendance || []).filter(a => a.date === todayStr).length;
 
   const expiringCount = members.filter(m => {

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { todayStr as studioToday } from '../lib/membership';
 import { useApp, formatDateDMY } from '../context/AppContext';
 import { 
   ShieldAlert, 
@@ -38,7 +39,7 @@ export const StaffAccess = () => {
     emergencyContact: '',
     specialization: 'Hypertrophy, Powerlifting & Functional Conditioning',
     batchAssigned: 'Morning Batch (06:00 AM - 10:00 AM)',
-    joinedDate: new Date().toISOString().split('T')[0]
+    joinedDate: studioToday()
   });
 
   // Strict RBAC Guard: Restrict access to Owner
@@ -63,8 +64,6 @@ export const StaffAccess = () => {
     );
   }
 
-  // Password changes are handled through the secure email-verified reset flow only.
-  // No client-side PIN management — all credentials are immutable SHA-256 hashes.
 
   const permissions = [
     { module: "Member Search & Directory Lookup", owner: true, staff: true },
@@ -78,14 +77,14 @@ export const StaffAccess = () => {
     { module: "Delete Member Permanent Records", owner: true, staff: false }
   ];
 
-  const handleCreateStaff = (e) => {
+  const handleCreateStaff = async (e) => {
     e.preventDefault();
-    if (!formData.name.trim() || !formData.phone.trim()) {
-      showToast("Please provide staff name and contact number", "Missing Fields", "warning");
+    if (!formData.name.trim() || !formData.phone.trim() || !formData.email.trim()) {
+      showToast("Please provide the staff member's name, phone and email", "Missing Fields", "warning");
       return;
     }
 
-    addStaff(formData);
+    if (!await addStaff(formData)) return;
     setShowAddModal(false);
     setFormData({
       name: '',
@@ -96,12 +95,12 @@ export const StaffAccess = () => {
       emergencyContact: '',
       specialization: 'Hypertrophy, Powerlifting & Functional Conditioning',
       batchAssigned: 'Morning Batch (06:00 AM - 10:00 AM)',
-      joinedDate: new Date().toISOString().split('T')[0]
+      joinedDate: studioToday()
     });
   };
 
-  const confirmDelete = (staffId) => {
-    const success = removeStaff(staffId);
+  const confirmDelete = async (staffId) => {
+    const success = await removeStaff(staffId);
     if (success) {
       setStaffToDelete(null);
       if (selectedStaffForView?.id === staffId) {
@@ -262,7 +261,7 @@ export const StaffAccess = () => {
                     style={{ width: '100%', fontSize: '11.5px', padding: '6px 10px', marginBottom: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', background: '#F0FDF4', borderRadius: '8px', border: '1px solid #BBF7D0', color: '#166534', fontWeight: '700' }}
                   >
                     <ShieldCheck size={13} color="#16A34A" />
-                    <span>SHA-256 Secured • Reset via Email Only</span>
+                    <span>{member.email ? 'Signs in with their email' : 'No email, so they cannot sign in'}</span>
                   </div>
                 )}
               </div>
@@ -409,7 +408,7 @@ export const StaffAccess = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="form-group">
-                  <label className="form-label">Email Address</label>
+                  <label className="form-label">Email Address (used to sign in) *</label>
                   <input
                     type="email"
                     className="form-input"
@@ -639,7 +638,6 @@ export const StaffAccess = () => {
         </div>
       )}
 
-      {/* Security PIN Modal removed — all credential changes go through secure email-verified reset flow */}
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { todayStr as studioToday } from '../lib/membership';
 import { useApp, formatDateDMY } from '../context/AppContext';
 import { X, UserPlus, Sparkles } from 'lucide-react';
 
@@ -14,7 +15,7 @@ export const AddMemberModal = ({ isOpen, onClose }) => {
     dateOfBirth: '',
     program: 'Gym',
     planDuration: '3 Months',
-    startDate: new Date().toISOString().split('T')[0],
+    startDate: studioToday(),
     fitnessGoal: '',
     healthConditions: 'None',
     trainerAssigned: 'Master Som',
@@ -24,15 +25,14 @@ export const AddMemberModal = ({ isOpen, onClose }) => {
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.name || !formData.phone) {
       alert('Please fill in Member Name and Phone Number');
       return;
     }
 
-    addMember(formData);
-    onClose();
+    if (await addMember(formData)) onClose();
   };
 
   return (

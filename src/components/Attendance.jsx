@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { todayStr as studioToday } from '../lib/membership';
 import { useApp, computeLifecycleStatus } from '../context/AppContext';
 import { 
   CalendarCheck, 
@@ -28,7 +29,7 @@ export const Attendance = () => {
   const [activeTab, setActiveTab] = useState('today'); // 'today' | 'unmarked' | 'all_history'
   const [autoSendWhatsApp, setAutoSendWhatsApp] = useState(true);
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = studioToday();
 
   // Today's attendance records
   const todayAttendance = useMemo(() => {

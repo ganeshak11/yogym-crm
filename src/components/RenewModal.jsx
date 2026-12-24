@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { useApp, calculateDaysRemaining, computeEndDate, formatDateDMY } from '../context/AppContext';
+import { todayStr as studioToday, endDateAfterFreeze, renewMember } from '../lib/membership';
+import { useApp, calculateDaysRemaining, formatDateDMY } from '../context/AppContext';
 import { X, RefreshCw, Calendar, CheckCircle2, MessageSquare, Bell } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -17,12 +18,12 @@ export const RenewModal = () => {
   if (!selectedMemberForRenew) return null;
 
   const member = selectedMemberForRenew;
-  const daysLeft = calculateDaysRemaining(member.endDate);
-  const baseStart = daysLeft > 0 ? member.endDate : (customStart || new Date().toISOString().split('T')[0]);
-  const newEndDate = computeEndDate(baseStart, duration);
+  // Days spent frozen are given back before the renewal is added.
+  const daysLeft = calculateDaysRemaining(endDateAfterFreeze(member));
+  const newEndDate = renewMember(member, duration, customStart || null).endDate;
 
-  const handleConfirmRenew = () => {
-    renewSubscription(member.id, duration, customStart || null);
+  const handleConfirmRenew = async () => {
+    if (!await renewSubscription(member.id, duration, customStart || null)) return;
     
     // Confetti celebration
     try {
@@ -138,7 +139,7 @@ export const RenewModal = () => {
               </label>
               <input 
                 type="date"
-                value={customStart || new Date().toISOString().split('T')[0]}
+                value={customStart || studioToday()}
                 onChange={e => setCustomStart(e.target.value)}
                 className="input-field"
                 style={{ fontSize: '13px', background: '#FFFFFF' }}

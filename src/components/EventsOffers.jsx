@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { todayStr as studioToday } from '../lib/membership';
 import { useApp, formatDateDMY } from '../context/AppContext';
 import { 
   Sparkles, 
@@ -23,21 +24,21 @@ export const EventsOffers = () => {
     addOffer, 
     registerMemberForEvent,
     unregisterMemberFromEvent,
-    dispatchBroadcast, 
-    systemConfig,
-    showToast 
+    dispatchBroadcast
   } = useApp();
 
   const [activeSubTab, setActiveSubTab] = useState('events'); // 'events' | 'offers'
   const [showAddModal, setShowAddModal] = useState(false);
-  const [selectedEventForAttendees, setSelectedEventForAttendees] = useState(null);
+  const [attendeesEventId, setAttendeesEventId] = useState(null);
+  const selectedEventForAttendees = events.find(e => e.id === attendeesEventId) || null;
+  const setSelectedEventForAttendees = (evt) => setAttendeesEventId(evt?.id || null);
   const [memberToRegisterId, setMemberToRegisterId] = useState('');
 
   // Form states for new event
   const [newEvent, setNewEvent] = useState({
     title: '',
     category: 'Gym & Strength',
-    date: new Date().toISOString().split('T')[0],
+    date: studioToday(),
     time: '07:00 AM - 08:30 AM',
     venue: 'Som YOGYM Main Studio, Mysuru',
     instructor: 'Master Som',
@@ -51,7 +52,7 @@ export const EventsOffers = () => {
     title: '',
     code: 'YOGYM-PRIVILEGE',
     program: 'All Programs',
-    validUntil: new Date().toISOString().split('T')[0],
+    validUntil: studioToday(),
     targetAudience: 'All Active Members',
     description: '',
     broadcastMessage: ''
@@ -59,22 +60,20 @@ export const EventsOffers = () => {
 
   const handleBroadcastEvent = (evt) => {
     dispatchBroadcast('all', evt.broadcastTemplate, `Event: ${evt.title}`);
-    showToast(`Event "${evt.title}" broadcast sent via WhatsApp +91 ${systemConfig.businessPhone}!`, "Broadcast Sent", "gold");
   };
 
   const handleBroadcastOffer = (off) => {
     dispatchBroadcast('expiring_soon', off.broadcastMessage, `Offer: ${off.title}`);
-    showToast(`Offer "${off.title}" broadcast sent via WhatsApp +91 ${systemConfig.businessPhone}!`, "Broadcast Sent", "gold");
   };
 
-  const handleCreate = (e) => {
+  const handleCreate = async (e) => {
     e.preventDefault();
     if (activeSubTab === 'events') {
       if (!newEvent.title) return;
-      addEvent(newEvent);
+      if (!await addEvent(newEvent)) return;
     } else {
       if (!newOffer.title) return;
-      addOffer(newOffer);
+      if (!await addOffer(newOffer)) return;
     }
     setShowAddModal(false);
   };
@@ -462,9 +461,6 @@ export const EventsOffers = () => {
                     if (memberToRegisterId) {
                       registerMemberForEvent(selectedEventForAttendees.id, memberToRegisterId);
                       setMemberToRegisterId('');
-                      // refresh local view
-                      const updated = events.find(e => e.id === selectedEventForAttendees.id);
-                      if (updated) setSelectedEventForAttendees(updated);
                     }
                   }}
                   className="btn btn-glass-primary btn-sm"

@@ -1,4 +1,5 @@
 import React from 'react';
+import { todayStr as studioToday } from '../lib/membership';
 import { useApp, calculateDaysRemaining, computeLifecycleStatus, formatDateDMY } from '../context/AppContext';
 import { 
   Dumbbell, 
@@ -28,7 +29,7 @@ export const Dashboard = ({ onOpenAddMember }) => {
     runDailyExpiryScan
   } = useApp();
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = studioToday();
   const todayAttendance = (attendance || []).filter(a => a.date === todayStr);
 
   // Metrics computation (STRICTLY SUBSCRIPTION & MEMBER COUNTS, ZERO PAYMENTS!)

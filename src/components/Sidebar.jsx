@@ -1,4 +1,5 @@
 import React from 'react';
+import { todayStr as studioToday } from '../lib/membership';
 import { useApp, computeLifecycleStatus } from '../context/AppContext';
 import { 
   LayoutDashboard, 
@@ -32,7 +33,7 @@ export const Sidebar = () => {
 
   const totalActive = members.filter(m => computeLifecycleStatus(m) === 'Active').length;
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = studioToday();
   const todayCheckedInCount = (attendance || []).filter(a => a.date === todayStr).length;
 
   const navItems = [

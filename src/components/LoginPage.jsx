@@ -8,14 +8,13 @@ import {
   Eye, 
   EyeOff, 
   AlertCircle, 
-  CheckCircle2,
   Lock,
   ArrowRight
 } from 'lucide-react';
 import { PasswordResetModal } from './PasswordResetModal';
 
 export const LoginPage = () => {
-  const { login, staff } = useApp();
+  const { login, authError, isSupabaseConfigured } = useApp();
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -23,28 +22,26 @@ export const LoginPage = () => {
   const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [successMessage, setSuccessMessage] = useState('');
 
   // Password Reset Modal state
-  const [showResetModal, setShowResetModal] = useState(false);
+  const [passwordMode, setPasswordMode] = useState(null); // 'reset' | 'first'
 
   const handleSubmit = async (e) => {
     e?.preventDefault();
     if (!identifier.trim()) {
-      setErrorMessage('Please enter your authorized trainer ID or registered contact.');
+      setErrorMessage('Please enter your email.');
       return;
     }
     if (!password.trim()) {
-      setErrorMessage('Please enter your security passkey.');
+      setErrorMessage('Please enter your password.');
       return;
     }
 
     setIsLoading(true);
     setErrorMessage('');
-    setSuccessMessage('');
 
     try {
-      const result = await login(identifier.trim(), password.trim(), rememberMe);
+      const result = await login(identifier, password, rememberMe);
       if (!result.success) {
         setErrorMessage(result.error || 'Authentication rejected. Invalid credentials.');
       }
@@ -55,12 +52,7 @@ export const LoginPage = () => {
     }
   };
 
-  const handleResetSuccess = ({ identifier: updatedId, newPassword: updatedPass }) => {
-    setIdentifier(updatedId);
-    setPassword(updatedPass);
-    setSuccessMessage('Password successfully updated and verified via email. You may now authenticate with your new credentials.');
-    setShowResetModal(false);
-  };
+  const shownError = errorMessage || authError || (isSupabaseConfigured ? '' : 'This app is not connected to its database yet. Add the Supabase keys, then reload.');
 
   return (
     <div 
@@ -162,29 +154,8 @@ export const LoginPage = () => {
           </div>
         </div>
 
-        {/* Success Alert */}
-        {successMessage && (
-          <div 
-            style={{
-              background: 'rgba(34, 197, 94, 0.12)',
-              border: '1px solid rgba(34, 197, 94, 0.35)',
-              borderRadius: '12px',
-              padding: '12px 14px',
-              marginBottom: '18px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              color: '#86EFAC',
-              fontSize: '12.5px'
-            }}
-          >
-            <CheckCircle2 size={16} color="#22C55E" style={{ flexShrink: 0 }} />
-            <span>{successMessage}</span>
-          </div>
-        )}
-
         {/* Error Alert */}
-        {errorMessage && (
+        {shownError && (
           <div 
             style={{
               background: 'rgba(239, 68, 68, 0.12)',
@@ -200,7 +171,7 @@ export const LoginPage = () => {
             }}
           >
             <AlertCircle size={16} color="#EF4444" style={{ flexShrink: 0 }} />
-            <span>{errorMessage}</span>
+            <span role="alert">{shownError}</span>
           </div>
         )}
 
@@ -222,7 +193,7 @@ export const LoginPage = () => {
               }}
             >
               <Dumbbell size={13} color="#60A5FA" />
-              <span>Trainer / Admin ID or Mobile</span>
+              <span>Email</span>
             </label>
             <div style={{ position: 'relative' }}>
               <div 
@@ -237,11 +208,13 @@ export const LoginPage = () => {
                 <Dumbbell size={16} />
               </div>
               <input 
-                type="text"
+                type="email"
+                autoComplete="username"
+                aria-label="Email"
                 autoFocus
                 value={identifier}
                 onChange={e => { setIdentifier(e.target.value); setErrorMessage(''); }}
-                placeholder="e.g. 8618484882, 7019292002, or STF-01"
+                placeholder="you@example.com"
                 style={{
                   width: '100%',
                   background: 'rgba(30, 41, 59, 0.6)',
@@ -276,14 +249,14 @@ export const LoginPage = () => {
                 }}
               >
                 <Activity size={13} color="#34D399" />
-                <span>Security Passkey</span>
+                <span>Password</span>
               </label>
 
               <button
                 type="button"
                 onClick={() => {
                   setErrorMessage('');
-                  setShowResetModal(true);
+                  setPasswordMode('reset');
                 }}
                 style={{
                   background: 'none',
@@ -299,7 +272,7 @@ export const LoginPage = () => {
                 }}
               >
                 <Flame size={12} color="#F59E0B" />
-                <span>Reset via Email</span>
+                <span>Forgot password</span>
               </button>
             </div>
             <div style={{ position: 'relative' }}>
@@ -318,7 +291,9 @@ export const LoginPage = () => {
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={e => { setPassword(e.target.value); setErrorMessage(''); }}
-                placeholder="Enter authorized passkey"
+                autoComplete="current-password"
+                aria-label="Password"
+                placeholder="Your password"
                 style={{
                   width: '100%',
                   background: 'rgba(30, 41, 59, 0.6)',
@@ -363,14 +338,14 @@ export const LoginPage = () => {
                 onChange={e => setRememberMe(e.target.checked)}
                 style={{ accentColor: '#2563EB', width: '15px', height: '15px', borderRadius: '4px', cursor: 'pointer' }}
               />
-              <span>Remember session on this desk terminal</span>
+              <span>Stay signed in on this device</span>
             </label>
           </div>
 
           {/* Submit Button with Gym Dumbbell */}
           <button
             type="submit"
-            disabled={isLoading}
+            disabled={isLoading || !isSupabaseConfigured}
             style={{
               width: '100%',
               background: 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)',
@@ -390,8 +365,11 @@ export const LoginPage = () => {
             }}
           >
             <Dumbbell size={18} />
-            <span>{isLoading ? 'Verifying Desk Clearance...' : 'Access Studio Terminal'}</span>
+            <span>{isLoading ? 'Signing in...' : 'Sign in'}</span>
             {!isLoading && <ArrowRight size={17} />}
+          </button>
+          <button type="button" disabled={!isSupabaseConfigured} onClick={() => setPasswordMode('first')} style={{ width: '100%', marginTop: '12px', background: 'none', border: 'none', color: '#93C5FD', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
+            First time here? Create your password
           </button>
         </form>
 
@@ -429,14 +407,7 @@ export const LoginPage = () => {
         </div>
       </div>
 
-      {/* SECURE TWO-FACTOR EMAIL PASSWORD RECOVERY MODAL */}
-      <PasswordResetModal 
-        isOpen={showResetModal}
-        onClose={() => setShowResetModal(false)}
-        initialIdentifier={identifier}
-        staffList={staff}
-        onSuccess={handleResetSuccess}
-      />
+      {passwordMode && <PasswordResetModal mode={passwordMode} initialEmail={identifier} onClose={() => setPasswordMode(null)} />}
     </div>
   );
 };

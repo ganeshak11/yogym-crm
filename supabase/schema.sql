@@ -107,34 +107,8 @@ ALTER TABLE public.events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.offers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.staff ENABLE ROW LEVEL SECURITY;
 
--- Allow read, insert & update access for operational gym terminals
-CREATE POLICY "Allow operational read members" ON public.members FOR SELECT USING (true);
-CREATE POLICY "Allow operational insert members" ON public.members FOR INSERT WITH CHECK (true);
-CREATE POLICY "Allow operational update members" ON public.members FOR UPDATE USING (true);
--- Restrict member deletion to authenticated service role / owner sessions
-CREATE POLICY "Restrict delete members" ON public.members FOR DELETE USING (auth.role() = 'authenticated' OR auth.role() = 'service_role');
-
--- Attendance: Immutable audit trail for gym check-ins
-CREATE POLICY "Allow operational read attendance" ON public.attendance FOR SELECT USING (true);
-CREATE POLICY "Allow operational insert attendance" ON public.attendance FOR INSERT WITH CHECK (true);
-CREATE POLICY "Deny delete attendance" ON public.attendance FOR DELETE USING (false);
-
--- Events & Offers
-CREATE POLICY "Allow operational read events" ON public.events FOR SELECT USING (true);
-CREATE POLICY "Allow operational insert events" ON public.events FOR INSERT WITH CHECK (true);
-CREATE POLICY "Allow operational update events" ON public.events FOR UPDATE USING (true);
-CREATE POLICY "Restrict delete events" ON public.events FOR DELETE USING (auth.role() = 'authenticated' OR auth.role() = 'service_role');
-
-CREATE POLICY "Allow operational read offers" ON public.offers FOR SELECT USING (true);
-CREATE POLICY "Allow operational insert offers" ON public.offers FOR INSERT WITH CHECK (true);
-CREATE POLICY "Allow operational update offers" ON public.offers FOR UPDATE USING (true);
-CREATE POLICY "Restrict delete offers" ON public.offers FOR DELETE USING (auth.role() = 'authenticated' OR auth.role() = 'service_role');
-
--- Staff Roster: Read/insert/update allowed, deletion strictly restricted to service role
-CREATE POLICY "Allow operational read staff" ON public.staff FOR SELECT USING (true);
-CREATE POLICY "Allow operational insert staff" ON public.staff FOR INSERT WITH CHECK (true);
-CREATE POLICY "Allow operational update staff" ON public.staff FOR UPDATE USING (true);
-CREATE POLICY "Deny unauthenticated delete staff" ON public.staff FOR DELETE USING (auth.role() = 'authenticated' OR auth.role() = 'service_role');
+-- No policies here on purpose: with RLS on and no policy, nobody can read or write.
+-- Run 002_secure_access.sql next. It lets signed-in staff in.
 
 -- Enable Realtime for all tables
 ALTER PUBLICATION supabase_realtime ADD TABLE public.members;

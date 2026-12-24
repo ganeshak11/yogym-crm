@@ -10,8 +10,22 @@ export const isSupabaseConfigured = Boolean(
   supabaseAnonKey !== 'your-anon-public-key'
 );
 
+// "Remember this device" keeps the session after the browser closes; otherwise it ends with the tab.
+const REMEMBER_KEY = 'yogym_remember_device';
+export const setRememberDevice = (remember) => localStorage.setItem(REMEMBER_KEY, remember ? 'yes' : 'no');
+
+const sessionStore = {
+  getItem: (key) => sessionStorage.getItem(key) ?? localStorage.getItem(key),
+  setItem: (key, value) => {
+    const remember = localStorage.getItem(REMEMBER_KEY) !== 'no';
+    (remember ? localStorage : sessionStorage).setItem(key, value);
+    (remember ? sessionStorage : localStorage).removeItem(key);
+  },
+  removeItem: (key) => { sessionStorage.removeItem(key); localStorage.removeItem(key); }
+};
+
 export const supabase = isSupabaseConfigured
-  ? createClient(supabaseUrl, supabaseAnonKey)
+  ? createClient(supabaseUrl, supabaseAnonKey, { auth: { storage: sessionStore } })
   : null;
 
 // ==========================================
@@ -37,6 +51,7 @@ export const mapMemberToDb = (m) => ({
   batch_time: m.batchTime || '',
   notes: m.notes || '',
   is_frozen: Boolean(m.isFrozen),
+  frozen_on: m.frozenOn || null,
   communication_history: m.communicationHistory || []
 });
 
@@ -59,7 +74,11 @@ export const mapMemberFromDb = (row) => ({
   batchTime: row.batch_time || '',
   notes: row.notes || '',
   isFrozen: Boolean(row.is_frozen),
-  communicationHistory: Array.isArray(row.communication_history) ? row.communication_history : []
+  frozenOn: row.frozen_on || '',
+  // An incomplete message must not stop a screen from loading.
+  communicationHistory: (Array.isArray(row.communication_history) ? row.communication_history : [])
+    .filter(Boolean)
+    .map((msg, i) => ({ ...msg, id: msg.id || `msg-${row.id}-${i}`, message: msg.message || '', type: msg.type || 'Message', timestamp: msg.timestamp || row.created_at }))
 });
 
 export const mapAttendanceToDb = (a) => ({
@@ -148,6 +167,9 @@ export const mapStaffToDb = (s) => ({
   role: s.role,
   role_type: s.roleType || 'staff',
   phone: s.phone,
+  email: (s.email || '').trim().toLowerCase(),
+  emergency_contact: s.emergencyContact || '',
+  batch_assigned: s.batchAssigned || '',
   specialization: s.specialization || '',
   joined_date: s.joinedDate ? s.joinedDate : null,
   status: s.status || 'Active',
@@ -156,23 +178,15 @@ export const mapStaffToDb = (s) => ({
   can_configure_api: Boolean(s.canConfigureApi)
 });
 
-// Authentic email mapping to guarantee emails are never lost when Supabase staff table has no email column
-const KNOWN_STAFF_EMAILS = {
-  'STF-01': 'sowmyabhumi@gmail.com',
-  '8618484882': 'sowmyabhumi@gmail.com',
-  'STF-02': 'yogymclub@gmail.com',
-  '7019292002': 'yogymclub@gmail.com',
-  'STF-03': 'akshayakshay.k12333@gmail.com',
-  '9483512676': 'akshayakshay.k12333@gmail.com'
-};
-
 export const mapStaffFromDb = (row) => ({
   id: row.id,
   name: row.name,
   role: row.role,
   roleType: row.role_type || 'staff',
   phone: row.phone,
-  email: row.email || KNOWN_STAFF_EMAILS[row.id] || KNOWN_STAFF_EMAILS[row.phone] || '',
+  email: row.email || '',
+  emergencyContact: row.emergency_contact || '',
+  batchAssigned: row.batch_assigned || '',
   specialization: row.specialization || '',
   joinedDate: row.joined_date || '',
   status: row.status || 'Active',

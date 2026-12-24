@@ -1,4 +1,5 @@
 import React from 'react';
+import { todayStr as studioToday, addDays, entryProblem } from '../lib/membership';
 import { useApp, calculateDaysRemaining, computeLifecycleStatus, formatDateDMY } from '../context/AppContext';
 import { 
   X, 
@@ -31,10 +32,12 @@ export const MemberDetailDrawer = () => {
   const daysLeft = calculateDaysRemaining(member.endDate);
   const status = computeLifecycleStatus(member);
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = studioToday();
   const isCheckedInToday = attendance.some(a => a.memberId === member.id && a.date === todayStr);
   const memberAttendance = attendance.filter(a => a.memberId === member.id);
-  const currentStreak = memberAttendance.length > 0 ? (memberAttendance[0].streak || 1) : 0;
+  const recentVisit = memberAttendance.find(a => a.date >= addDays(todayStr, -1));
+  const currentStreak = recentVisit ? (recentVisit.streak || 1) : 0;
+  const refusal = entryProblem(member);
 
   return (
     <div className="drawer-backdrop" onClick={() => setSelectedMemberForDetail(null)}>
@@ -182,7 +185,7 @@ export const MemberDetailDrawer = () => {
             <div style={{ fontSize: '13px', color: isCheckedInToday ? '#15803D' : '#92400E', fontWeight: '600', marginTop: '3px' }}>
               {isCheckedInToday 
                 ? '✓ Checked in today for workout session' 
-                : 'Awaiting check-in for today'}
+                : refusal || 'Awaiting check-in for today'}
             </div>
             {memberAttendance.length > 0 && (
               <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '2px' }}>
@@ -193,6 +196,7 @@ export const MemberDetailDrawer = () => {
 
           {!isCheckedInToday ? (
             <button 
+              disabled={Boolean(refusal)}
               onClick={() => checkInMember(member.id, member.batchTime, true)}
               className="btn btn-glass-primary btn-sm"
               style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '7px 14px', fontSize: '12px' }}
