@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { todayStr as studioToday } from '../lib/membership';
+import { isDemo } from '../lib/supabase';
 import { useApp, computeLifecycleStatus } from '../context/AppContext';
 import { 
   LayoutDashboard, 
@@ -15,7 +16,10 @@ import {
   ShieldAlert, 
   LogOut, 
   Database, 
-  ChevronRight
+  ChevronRight,
+  UserSearch,
+  Tag,
+  Fingerprint
 } from 'lucide-react';
 
 export const MobileNav = () => {
@@ -203,7 +207,7 @@ export const MobileNav = () => {
                 }}
               >
                 <Database size={16} color={isSupabaseConfigured ? '#16A34A' : '#D97706'} />
-                <span>{isSupabaseConfigured ? 'Supabase Live' : 'Local Mode'}</span>
+                <span>{isDemo ? 'Demo Data' : isSupabaseConfigured ? 'Supabase Live' : 'Local Mode'}</span>
               </button>
             </div>
 
@@ -218,6 +222,39 @@ export const MobileNav = () => {
                   <span>Subscription Lifecycle</span>
                 </div>
                 {expiringCount > 0 && <span className="mobile-badge-pill">{expiringCount} Due</span>}
+              </button>
+
+              <button 
+                onClick={() => handleSelectTab('enquiries')}
+                className={`mobile-drawer-link ${activeTab === 'enquiries' ? 'active' : ''}`}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <UserSearch size={18} color="#2563EB" />
+                  <span>Enquiries</span>
+                </div>
+                <ChevronRight size={16} color="#94A3B8" />
+              </button>
+
+              <button 
+                onClick={() => handleSelectTab('plans')}
+                className={`mobile-drawer-link ${activeTab === 'plans' ? 'active' : ''}`}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <Tag size={18} color="#2563EB" />
+                  <span>Plans</span>
+                </div>
+                <ChevronRight size={16} color="#94A3B8" />
+              </button>
+
+              <button 
+                onClick={() => handleSelectTab('door')}
+                className={`mobile-drawer-link ${activeTab === 'door' ? 'active' : ''}`}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <Fingerprint size={18} color="#2563EB" />
+                  <span>Automatic Door (future)</span>
+                </div>
+                <ChevronRight size={16} color="#94A3B8" />
               </button>
 
               <button 

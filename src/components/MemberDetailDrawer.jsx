@@ -1,5 +1,7 @@
 import React from 'react';
 import { todayStr as studioToday, addDays, entryProblem } from '../lib/membership';
+import { sessionLength } from '../lib/workouts';
+import { WorkoutList } from './WorkoutList';
 import { useApp, calculateDaysRemaining, computeLifecycleStatus, formatDateDMY } from '../context/AppContext';
 import { 
   X, 
@@ -23,6 +25,8 @@ export const MemberDetailDrawer = () => {
     toggleFreezeSubscription,
     attendance,
     checkInMember,
+    checkOutMember,
+    workouts,
     systemConfig 
   } = useApp();
 
@@ -38,6 +42,7 @@ export const MemberDetailDrawer = () => {
   const recentVisit = memberAttendance.find(a => a.date >= addDays(todayStr, -1));
   const currentStreak = recentVisit ? (recentVisit.streak || 1) : 0;
   const refusal = entryProblem(member);
+  const todayVisit = memberAttendance.find(a => a.date === todayStr);
 
   return (
     <div className="drawer-backdrop" onClick={() => setSelectedMemberForDetail(null)}>
@@ -184,7 +189,7 @@ export const MemberDetailDrawer = () => {
             </div>
             <div style={{ fontSize: '13px', color: isCheckedInToday ? '#15803D' : '#92400E', fontWeight: '600', marginTop: '3px' }}>
               {isCheckedInToday 
-                ? '✓ Checked in today for workout session' 
+                ? (todayVisit.checkedOutAt ? `✓ Trained today for ${sessionLength(todayVisit)}` : `✓ Inside for ${sessionLength(todayVisit)}`)
                 : refusal || 'Awaiting check-in for today'}
             </div>
             {memberAttendance.length > 0 && (
@@ -204,6 +209,8 @@ export const MemberDetailDrawer = () => {
               <UserCheck size={14} />
               <span>Check In Now</span>
             </button>
+          ) : !todayVisit.checkedOutAt ? (
+            <button onClick={() => checkOutMember(todayVisit)} className="btn btn-glass-primary btn-sm" style={{ padding: '7px 14px', fontSize: '12px' }}><span>Check Out</span></button>
           ) : (
             <span className="badge badge-blue" style={{ fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px' }}>
               <Check size={12} />
@@ -311,6 +318,12 @@ export const MemberDetailDrawer = () => {
               {member.healthConditions || 'None reported'}
             </p>
           </div>
+        </div>
+
+        {/* Workouts the member logged */}
+        <div>
+          <h4 style={{ fontSize: '13.5px', fontWeight: '800', color: 'var(--blue-primary)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '10px' }}>Recent Workouts</h4>
+          <WorkoutList workouts={workouts.filter(w => w.memberId === member.id)} />
         </div>
 
         {/* WhatsApp Communication Timeline */}

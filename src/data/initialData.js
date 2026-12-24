@@ -159,6 +159,22 @@ export const WHATSAPP_TEMPLATES = [
   }
 ];
 
+// Public prices from the Som YOGYM website
+export const PRICE_LIST = {
+  membership: [
+    { name: 'Monthly', duration: '1 Month', price: '₹3,000' },
+    { name: 'Quarterly', duration: '3 Months', price: '₹6,000' },
+    { name: 'Half-yearly', duration: '6 Months', price: '₹9,000' },
+    { name: 'Annual', duration: '12 Months', price: '₹12,000' }
+  ],
+  sessions: [
+    { name: 'Yoga classes, at the studio', price: '₹1,000 an hour' },
+    { name: 'Yoga classes, online', price: '₹800 an hour' },
+    { name: 'Strength Training PT, 12 sessions', price: '₹8,000' },
+    { name: 'Strength + Yoga Combo, 12 sessions', price: '₹12,000' }
+  ]
+};
+
 // Historical Monthly Analytics Data (Strictly member counts, subscription tenures, retention %, churn %, gym vs yoga - 0 payments!)
 export const HISTORICAL_ANALYTICS = [
   { month: "Oct 2025", totalActive: 142, gymActive: 82, yogaActive: 44, hybridActive: 16, renewals: 38, newJoins: 22, churned: 5, retentionRate: 88.4 },

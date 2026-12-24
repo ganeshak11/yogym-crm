@@ -20,7 +20,7 @@ database is locked, and the new app cannot save until it is. Pick a time when th
    - Gym Desk (staff)
    - Tech Co-Admin (owner)
 4. **SQL Editor:** on a new project, run `supabase/schema.sql` first. It adds sample members, so delete those later.
-   Then run `supabase/002_secure_access.sql`.
+   Then run `supabase/002_secure_access.sql`, and after it `supabase/003_sessions_workouts_enquiries.sql`.
 5. **Deploy the new app** with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set.
    Never use the `service_role` key in the app.
 6. **Sign in as owner on each device.** Click "Supabase Live". If it lists older records on that device, upload them,
@@ -37,6 +37,9 @@ database is locked, and the new app cannot save until it is. Pick a time when th
   "First time here?" need your own email service under Authentication > Emails > SMTP Settings.
   Until then, add staff sign-ins by hand as in step 3.
 - **New staff:** the owner adds them with their email under Staff & Roles, then they get a sign-in.
+- **Member app:** a member signs in at the same address with the email on their record, using "First time here?". They see
+  only their own plan, visits, workouts, events and messages. Desk and health notes are never sent to them.
+  If two members share an email, neither can sign in until one is changed.
 - **Removed staff** lose access at once. Also delete their user under Authentication.
 - **Old passwords** are still in this repository's history. They no longer open anything after go-live, but change them
   anywhere else they were used.
@@ -50,4 +53,4 @@ would expose member records again, so fix forward if you can.
 
 ## Tests
 - `npm test` checks dates, freezing, renewals, entry and device upload.
-- `tests/access_rules.sql` checks who can do what. Run it only on a throwaway database.
+- `tests/access_rules.sql` and `tests/member_rules.sql` check who can do what. Run them only on a throwaway database.

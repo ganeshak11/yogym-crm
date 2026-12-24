@@ -84,7 +84,7 @@ export const PasswordResetModal = ({ mode, onClose, initialEmail = '' }) => {
         </>
       ) : (
         <form onSubmit={submit}>
-          {first && <p style={{ fontSize: '13.5px', lineHeight: 1.5, marginTop: 0, color: '#CBD5E1' }}>Use the email the owner added for you. Other emails will not get in.</p>}
+          {first && <p style={{ fontSize: '13.5px', lineHeight: 1.5, marginTop: 0, color: '#CBD5E1' }}>Use the email the gym has for you, as staff or as a member. Other emails will not get in.</p>}
           <label style={labelStyle}>Email
             <input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} style={{ ...inputStyle, marginTop: '6px' }} />
           </label>

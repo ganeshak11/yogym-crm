@@ -35,6 +35,19 @@
   --font-body: 'Plus Jakarta Sans', sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
+  /* Programme and status colours used by the member list and chat */
+  --gym-red: #1D4ED8;
+  --gym-red-bg: #EFF6FF;
+  --yoga-gold: #15803D;
+  --yoga-gold-bg: #F0FDF4;
+  --hybrid-purple: #6D28D9;
+  --hybrid-purple-bg: #F5F3FF;
+  --status-expired: #DC2626;
+  --border-subtle: #E2E8F0;
+  --gold-primary: #B45309;
+  --gold-light: #92400E;
+  --beige-200: #475569;
+
   /* Elevation */
   --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
   --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
@@ -1131,3 +1144,31 @@ p {
     font-weight: 700 !important;
   }
 }
+
+/* Automatic door preview */
+.door { height: 280px; border-radius: 12px; background: #E2E8F0; display: flex; justify-content: center; align-items: flex-end; perspective: 900px; overflow: hidden; }
+.door-frame { width: 150px; height: 250px; background: #FEF9C3; border: 8px solid #334155; border-bottom: 0; }
+.door-leaf { position: relative; height: 100%; background: #64748B; transform-origin: left; transition: transform 0.7s; }
+.door-leaf::after { content: ''; position: absolute; right: 10px; top: 50%; width: 6px; height: 30px; border-radius: 3px; background: #F1F5F9; }
+.door-open .door-leaf { transform: rotateY(-72deg); }
+@media (prefers-reduced-motion: reduce) { .door-leaf { transition: none; } }
+
+/* Member app */
+.member-app { max-width: 520px; margin: 0 auto; padding: 20px 14px 40px; display: flex; flex-direction: column; gap: 16px; }
+.member-app .card { padding: 20px; }
+.set-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr) 84px; gap: 8px; align-items: center; margin-top: 8px; font-size: 13px; }
+.set-row .form-input { padding: 8px 10px; }
+.set-done { background: #15803D !important; border-color: #15803D !important; }
+.set-done span { color: #FFFFFF !important; }
+
+/* Demo bar */
+.demo-bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 16px; background: #0F172A; color: #E2E8F0; font-size: 13px; }
+.demo-bar button, .demo-bar select { background: #1E293B; color: #FFFFFF; border: 1px solid #475569; border-radius: 7px; padding: 5px 10px; font: inherit; cursor: pointer; }
+.demo-bar button[aria-pressed='true'] { background: #FFFFFF; color: #0F172A; }
+@media print { .demo-bar { display: none; } }
+
+/* Search and filter boxes on the attendance screen */
+.input-field { width: 100%; background: #FFFFFF; border: 1px solid var(--border-medium); border-radius: 8px; color: var(--text-primary); font-family: var(--font-body); }
+.input-field:focus { outline: none; border-color: var(--blue-primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+
+.badge-gold { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }

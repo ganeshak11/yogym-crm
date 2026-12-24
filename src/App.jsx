@@ -20,6 +20,12 @@ import { RenewModal } from './components/RenewModal';
 import { WhatsAppChatModal } from './components/WhatsAppChatModal';
 import { MemberDetailDrawer } from './components/MemberDetailDrawer';
 import { Toast } from './components/Toast';
+import { Enquiries } from './components/Enquiries';
+import { Plans } from './components/Plans';
+import { Door } from './components/Door';
+import { MemberApp } from './components/MemberApp';
+import { DemoBar } from './components/DemoBar';
+import { isDemo } from './lib/supabase';
 import { Lock } from 'lucide-react';
 
 const AccessRestrictedFallback = ({ moduleName }) => (
@@ -63,11 +69,13 @@ const AccessRestrictedFallback = ({ moduleName }) => (
 );
 
 const AppContent = () => {
-  const { activeTab, authReady, mustSetPassword, setMustSetPassword, isAuthenticated, currentRole } = useApp();
+  const { activeTab, authReady, mustSetPassword, setMustSetPassword, isAuthenticated, currentRole, memberApp, enquiryToJoin, setEnquiryToJoin } = useApp();
   const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
 
   if (!authReady) return <p role="status" style={{ padding: '40px', textAlign: 'center' }}>Loading...</p>;
   if (mustSetPassword) return <SetPasswordPanel onDone={() => setMustSetPassword(false)} />;
+
+  if (memberApp) return <><MemberApp key={memberApp.member.id} /><Toast /></>;
 
   // Auth Guard: Show Login Page if not authenticated
   if (!isAuthenticated) {
@@ -93,6 +101,12 @@ const AppContent = () => {
         return <WhatsAppCRM />;
       case 'broadcasts':
         return currentRole === 'owner' ? <Broadcasts /> : <AccessRestrictedFallback moduleName="Mass WhatsApp Broadcasts" />;
+      case 'enquiries':
+        return <Enquiries />;
+      case 'plans':
+        return <Plans />;
+      case 'door':
+        return <Door />;
       case 'events_offers':
         return <EventsOffers />;
       case 'analytics':
@@ -126,10 +140,9 @@ const AppContent = () => {
       <MobileNav />
 
       {/* Global Modals & Drawers */}
-      <AddMemberModal 
-        isOpen={isAddMemberOpen} 
-        onClose={() => setIsAddMemberOpen(false)} 
-      />
+      {(isAddMemberOpen || enquiryToJoin) && (
+        <AddMemberModal enquiry={enquiryToJoin} onClose={() => { setIsAddMemberOpen(false); setEnquiryToJoin(null); }} />
+      )}
       <EditMemberModal />
       <RenewModal />
       <WhatsAppChatModal />
@@ -142,6 +155,7 @@ const AppContent = () => {
 export default function App() {
   return (
     <AppProvider>
+      {isDemo && <DemoBar />}
       <AppContent />
     </AppProvider>
   );

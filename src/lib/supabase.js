@@ -1,9 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
+import { createDemoClient } from './demoClient';
+
+export const isDemo = import.meta.env.VITE_DEMO_MODE === 'true';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 
-export const isSupabaseConfigured = Boolean(
+export const isSupabaseConfigured = isDemo || Boolean(
   supabaseUrl && 
   supabaseAnonKey && 
   supabaseUrl !== 'https://your-project-id.supabase.co' &&
@@ -24,7 +27,7 @@ const sessionStore = {
   removeItem: (key) => { sessionStorage.removeItem(key); localStorage.removeItem(key); }
 };
 
-export const supabase = isSupabaseConfigured
+export const supabase = import.meta.env.VITE_DEMO_MODE === 'true' ? createDemoClient() : isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey, { auth: { storage: sessionStore } })
   : null;
 
@@ -104,7 +107,27 @@ export const mapAttendanceFromDb = (row) => ({
   trainer: row.trainer || '',
   date: row.date,
   checkInTime: row.check_in_time,
-  streak: row.streak || 1
+  streak: row.streak || 1,
+  checkedInAt: row.created_at || '',
+  checkedOutAt: row.checked_out_at || ''
+});
+
+export const mapWorkoutFromDb = (row) => ({
+  id: row.id,
+  memberId: row.member_id,
+  date: row.date,
+  day: row.day,
+  exercises: (Array.isArray(row.exercises) ? row.exercises : []).filter(e => e?.name && Array.isArray(e.sets) && e.sets.length)
+});
+
+// What the member app receives: the member's own data only.
+export const mapMemberApp = (data) => ({
+  member: mapMemberFromDb(data.member),
+  visits: data.visits.map(mapAttendanceFromDb),
+  workouts: data.workouts.map(mapWorkoutFromDb),
+  events: data.events,
+  offers: data.offers.map(mapOfferFromDb),
+  messages: data.messages
 });
 
 export const mapEventToDb = (e) => ({

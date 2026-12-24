@@ -3,17 +3,17 @@ import { todayStr as studioToday } from '../lib/membership';
 import { useApp, formatDateDMY } from '../context/AppContext';
 import { X, UserPlus, Sparkles } from 'lucide-react';
 
-export const AddMemberModal = ({ isOpen, onClose }) => {
-  const { addMember, systemConfig } = useApp();
+export const AddMemberModal = ({ enquiry, onClose }) => {
+  const { addMember, setEnquiryStage, systemConfig } = useApp();
 
   const [formData, setFormData] = useState({
-    name: '',
-    phone: '',
+    name: enquiry?.name || '',
+    phone: enquiry?.phone || '',
     email: '',
     emergencyContact: '',
     gender: 'Male',
     dateOfBirth: '',
-    program: 'Gym',
+    program: /Combo/.test(enquiry?.interest) ? 'Hybrid' : /Yoga/.test(enquiry?.interest) ? 'Yoga' : 'Gym',
     planDuration: '3 Months',
     startDate: studioToday(),
     fitnessGoal: '',
@@ -23,8 +23,6 @@ export const AddMemberModal = ({ isOpen, onClose }) => {
     notes: ''
   });
 
-  if (!isOpen) return null;
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.name || !formData.phone) {
@@ -32,7 +30,9 @@ export const AddMemberModal = ({ isOpen, onClose }) => {
       return;
     }
 
-    if (await addMember(formData)) onClose();
+    if (!await addMember(formData)) return;
+    if (enquiry) await setEnquiryStage(enquiry.id, 'Joined');
+    onClose();
   };
 
   return (

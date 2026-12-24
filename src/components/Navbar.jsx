@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { isDemo } from '../lib/supabase';
 import { useApp, computeLifecycleStatus } from '../context/AppContext';
 import { 
   Bell, 
@@ -155,7 +156,7 @@ export const Navbar = ({ onOpenAddMember }) => {
           >
             <Database size={13} color={isSupabaseConfigured ? '#16A34A' : '#D97706'} />
             <span className="navbar-cloud-text" style={{ fontSize: '11.5px', fontWeight: '800', color: isSupabaseConfigured ? '#15803D' : '#B45309' }}>
-              {isSupabaseConfigured ? 'Supabase Live' : 'Local'}
+              {isDemo ? 'Demo Data' : isSupabaseConfigured ? 'Supabase Live' : 'Local'}
             </span>
           </button>
 

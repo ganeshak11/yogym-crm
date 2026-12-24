@@ -12,7 +12,10 @@ import {
   Activity, 
   ShieldAlert, 
   Database,
-  Lock
+  Lock,
+  UserSearch,
+  Tag,
+  Fingerprint
 } from 'lucide-react';
 
 export const Sidebar = () => {
@@ -20,6 +23,7 @@ export const Sidebar = () => {
     activeTab, 
     setActiveTab, 
     members, 
+    enquiries,
     attendance,
     currentRole, 
     systemConfig,
@@ -70,6 +74,20 @@ export const Sidebar = () => {
       adminOnly: false
     },
     {
+      id: 'enquiries',
+      label: 'Enquiries',
+      icon: UserSearch,
+      badge: enquiries.filter(e => e.stage === 'New').length ? `${enquiries.filter(e => e.stage === 'New').length} New` : null,
+      adminOnly: false
+    },
+    {
+      id: 'plans',
+      label: 'Plans',
+      icon: Tag,
+      badge: null,
+      adminOnly: false
+    },
+    {
       id: 'whatsapp',
       label: 'WhatsApp CRM & Alerts',
       icon: MessageSquare,
@@ -111,6 +129,13 @@ export const Sidebar = () => {
       badgeColor: '#1D4ED8',
       badgeBg: '#EFF6FF',
       adminOnly: true
+    },
+    {
+      id: 'door',
+      label: 'Automatic Door',
+      icon: Fingerprint,
+      badge: 'Future',
+      adminOnly: false
     }
   ];
 

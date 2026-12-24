@@ -15,6 +15,8 @@ import {
   mapMemberFromDb,
   mapAttendanceToDb,
   mapAttendanceFromDb,
+  mapWorkoutFromDb,
+  mapMemberApp,
   mapEventToDb,
   mapEventFromDb,
   mapOfferToDb,
@@ -83,8 +85,11 @@ const fillTemplate = (text, m) => text
   .replace(/{{program}}/g, () => m.program)
   .replace(/{{end_date}}/g, () => formatDateDMY(m.endDate));
 
+// crypto.randomUUID only exists on https pages; this works everywhere.
+const randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
+
 const buildMessage = (member, type, message, ownerAlert) => ({
-  id: `msg-${crypto.randomUUID()}`,
+  id: `msg-${randomId()}`,
   timestamp: new Date().toISOString(),
   sender: SYSTEM_CONFIG.businessPhone,
   recipient: member.phone,
@@ -142,6 +147,10 @@ export const AppProvider = ({ children }) => {
   const [events, setEvents] = useState([]);
   const [offers, setOffers] = useState([]);
   const [staff, setStaff] = useState([]);
+  const [workouts, setWorkouts] = useState([]);
+  const [enquiries, setEnquiries] = useState([]);
+  const [enquiryToJoin, setEnquiryToJoin] = useState(null);
+  const [memberApp, setMemberApp] = useState(null); // set when a member, not staff, is signed in
 
   // Active Navigation Tab
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -225,16 +234,26 @@ export const AppProvider = ({ children }) => {
         setAuthError('');
         setCurrentUser(mapStaffFromDb(data[0]));
       } else {
+        const mine = error ? { error } : await supabase.rpc('my_member_app');
+        if (!active) return;
+        if (mine.data) {
+          setAuthError('');
+          setMemberApp(mapMemberApp(mine.data));
+          setAuthReady(true);
+          return;
+        }
         // Finish signing out before showing the message, so the next sign-in is not undone.
         await supabase.auth.signOut({ scope: 'local' });
-        setAuthError(error ? explain(error) : 'This email is not on the staff list. Ask the owner to add you.');
+        setAuthError(mine.error ? explain(mine.error) : 'This email is not linked to a staff account or membership. Ask the gym desk.');
       }
       setAuthReady(true);
     });
     return () => {
       active = false;
       setCurrentUser(null);
-      [setMembers, setAttendance, setEvents, setOffers, setStaff].forEach(clear => clear([]));
+      setMemberApp(null);
+      setEnquiryToJoin(null);
+      [setMembers, setAttendance, setEvents, setOffers, setStaff, setWorkouts, setEnquiries].forEach(clear => clear([]));
       [setDetailId, setChatId, setRenewId, setEditId].forEach(close => close(null));
       setActiveTab('dashboard');
     };
@@ -269,7 +288,9 @@ export const AppProvider = ({ children }) => {
       supabase.from('attendance').select('*').order('created_at', { ascending: false }),
       supabase.from('events').select('*').order('date', { ascending: true }),
       supabase.from('offers').select('*').order('valid_until', { ascending: true }),
-      supabase.from('staff').select('*').order('created_at', { ascending: true })
+      supabase.from('staff').select('*').order('created_at', { ascending: true }),
+      supabase.from('workouts').select('*').order('date', { ascending: false }),
+      supabase.from('enquiries').select('*').order('created_at', { ascending: false })
     ]);
     const failed = results.find(r => r.error);
     if (failed) {
@@ -291,6 +312,8 @@ export const AppProvider = ({ children }) => {
       setEvents(data[2].map(mapEventFromDb));
       setOffers(data[3].map(mapOfferFromDb));
       setStaff(data[4].map(mapStaffFromDb));
+      setWorkouts(data[5].map(mapWorkoutFromDb));
+      setEnquiries(data[6]);
       setCloudSyncStatus('connected');
     };
     refresh();
@@ -306,6 +329,8 @@ export const AppProvider = ({ children }) => {
     channel = listen(channel, 'events', mapEventFromDb, setEvents);
     channel = listen(channel, 'offers', mapOfferFromDb, setOffers);
     channel = listen(channel, 'staff', mapStaffFromDb, setStaff);
+    channel = listen(channel, 'workouts', mapWorkoutFromDb, setWorkouts);
+    channel = listen(channel, 'enquiries', row => row, setEnquiries);
     channel.subscribe();
     return () => { active = false; supabase.removeChannel(channel); };
   }, [signedInId, loadCloudData]);
@@ -441,6 +466,7 @@ export const AppProvider = ({ children }) => {
     if (!await save(supabase.from('members').delete().eq('id', id).select('id'))) return false;
     setMembers(prev => prev.filter(m => m.id !== id));
     setAttendance(prev => prev.filter(a => a.memberId !== id));
+    setWorkouts(prev => prev.filter(w => w.memberId !== id));
     setEvents(prev => prev.map(e => {
       const attendees = (e.attendees || []).filter(x => x !== id);
       return { ...e, attendees, registeredCount: attendees.length };
@@ -656,7 +682,7 @@ export const AppProvider = ({ children }) => {
     }
     const yesterday = attendance.find(a => a.memberId === memberId && a.date === addDays(today, -1));
     const record = {
-      id: `att-${crypto.randomUUID()}`,
+      id: `att-${randomId()}`,
       memberId: member.id,
       memberName: member.name,
       phone: member.phone,
@@ -665,7 +691,9 @@ export const AppProvider = ({ children }) => {
       trainer: member.trainerAssigned,
       date: today,
       checkInTime: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
-      streak: yesterday ? (yesterday.streak || 1) + 1 : 1
+      streak: yesterday ? (yesterday.streak || 1) + 1 : 1,
+      checkedInAt: new Date().toISOString(),
+      checkedOutAt: ''
     };
     if (!await save(supabase.from('attendance').insert(mapAttendanceToDb(record)))) return false;
     setAttendance(prev => upsertRow(prev, record));
@@ -675,6 +703,51 @@ export const AppProvider = ({ children }) => {
         `Check-in: ${member.name} (${member.program}) - Streak ${record.streak}`) }]);
     }
     showToast(`Checked in ${member.name}! Streak: ${record.streak} 🔥`, 'Check-In Successful', 'blue');
+    return true;
+  };
+
+  const checkOutMember = async (visit) => {
+    if (!await save(supabase.rpc('check_out', { visit_id: visit.id }))) return false;
+    setAttendance(prev => prev.map(a => (a.id === visit.id ? { ...a, checkedOutAt: a.checkedOutAt || new Date().toISOString() } : a)));
+    showToast(`${visit.memberName} checked out.`, 'Checked Out', 'blue');
+    return true;
+  };
+
+  // ==========================================
+  // ENQUIRIES
+  // ==========================================
+  const addEnquiry = async (form) => {
+    const row = { id: `enq-${randomId()}`, stage: 'New', name: form.name.trim(), phone: form.phone.trim(), interest: form.interest, source: form.source, note: form.note.trim() };
+    if (!await save(supabase.from('enquiries').insert(row))) return false;
+    setEnquiries(prev => upsertRow(prev, row));
+    showToast(`${row.name} added to enquiries.`, 'Enquiry Added', 'blue');
+    return true;
+  };
+
+  const setEnquiryStage = async (id, stage) => {
+    if (!await save(supabase.from('enquiries').update({ stage }).eq('id', id).select('id'))) return false;
+    setEnquiries(prev => prev.map(e => (e.id === id ? { ...e, stage } : e)));
+    return true;
+  };
+
+  // ==========================================
+  // MEMBER APP
+  // ==========================================
+  const refreshMemberApp = async () => {
+    const { data } = await supabase.rpc('my_member_app');
+    if (data) setMemberApp(mapMemberApp(data));
+  };
+
+  const saveMyWorkout = async (day, exercises) => {
+    if (!await save(supabase.rpc('save_my_workout', { workout_day: day, workout_exercises: exercises }))) return false;
+    await refreshMemberApp();
+    showToast('Workout saved.', 'Well Done', 'blue');
+    return true;
+  };
+
+  const toggleMyEvent = async (eventId) => {
+    if (!await save(supabase.rpc('toggle_my_event', { event_id: eventId }))) return false;
+    await refreshMemberApp();
     return true;
   };
 
@@ -704,6 +777,16 @@ export const AppProvider = ({ children }) => {
       attendance,
       checkInMember,
       removeCheckIn,
+      checkOutMember,
+      workouts,
+      enquiries,
+      addEnquiry,
+      setEnquiryStage,
+      enquiryToJoin,
+      setEnquiryToJoin,
+      memberApp,
+      saveMyWorkout,
+      toggleMyEvent,
       registerMemberForEvent,
       unregisterMemberFromEvent,
       currentRole,

@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { todayStr as studioToday } from '../lib/membership';
+import { todayStr as studioToday, addDays } from '../lib/membership';
 import { useApp, computeLifecycleStatus } from '../context/AppContext';
 import { 
   CalendarCheck, 
@@ -11,8 +11,12 @@ import {
   MessageSquare, 
   Trash2, 
   Zap,
-  Filter
+  Filter,
+  LogOut
 } from 'lucide-react';
+import { sessionLength, checkInsByHour } from '../lib/workouts';
+import { BusyHoursChart } from './Charts';
+import { CardTitle } from './PageHeader';
 
 export const Attendance = () => {
   const { 
@@ -20,6 +24,7 @@ export const Attendance = () => {
     attendance, 
     checkInMember, 
     removeCheckIn, 
+    checkOutMember,
     sendDirectWhatsAppMessage, 
     formatDateDMY
   } = useApp();
@@ -35,6 +40,9 @@ export const Attendance = () => {
   const todayAttendance = useMemo(() => {
     return attendance.filter(a => a.date === todayStr);
   }, [attendance, todayStr]);
+
+  const insideNow = todayAttendance.filter(a => !a.checkedOutAt);
+  const hours = useMemo(() => checkInsByHour(attendance.filter(a => a.date >= addDays(todayStr, -30))), [attendance, todayStr]);
 
   // Checked-in member IDs today
   const checkedInIdsToday = useMemo(() => {
@@ -63,7 +71,7 @@ export const Attendance = () => {
 
   // Filtered records for the main table
   const displayedRecords = useMemo(() => {
-    let list = activeTab === 'today' ? todayAttendance : attendance;
+    let list = activeTab === 'today' ? todayAttendance : activeTab === 'inside' ? todayAttendance.filter(a => !a.checkedOutAt) : attendance;
     if (selectedBatchFilter !== 'ALL') {
       list = list.filter(a => a.batchTime && a.batchTime.toLowerCase().includes(selectedBatchFilter.toLowerCase()));
     }
@@ -127,7 +135,7 @@ export const Attendance = () => {
             {todayAttendance.length}
           </div>
           <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-            Active members present in studio
+            {insideNow.length} inside right now
           </div>
         </div>
 
@@ -297,6 +305,11 @@ export const Attendance = () => {
       </div>
 
       {/* Main Roster & Tabs */}
+      <div className="card" style={{ padding: '24px', marginBottom: '24px' }}>
+        <CardTitle>Busy hours, last 30 days</CardTitle>
+        <BusyHoursChart hours={hours} />
+      </div>
+
       <div className="card" style={{ padding: '24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px', flexWrap: 'wrap', gap: '14px', borderBottom: '1px solid #E2E8F0', paddingBottom: '16px' }}>
           {/* Sub-Tabs (Horizontal Scroll on Mobile) */}
@@ -307,6 +320,13 @@ export const Attendance = () => {
               style={{ padding: '7px 14px', whiteSpace: 'nowrap' }}
             >
               <span>Today's Check-Ins ({todayAttendance.length})</span>
+            </button>
+            <button 
+              onClick={() => setActiveTab('inside')}
+              className={`btn ${activeTab === 'inside' ? 'btn-glass-primary' : 'btn-glass-subtle'} btn-sm`}
+              style={{ padding: '7px 14px', whiteSpace: 'nowrap' }}
+            >
+              <span>Inside Now ({insideNow.length})</span>
             </button>
             <button 
               onClick={() => setActiveTab('unmarked')}
@@ -341,7 +361,7 @@ export const Attendance = () => {
         </div>
 
         {/* Tab Content: Today or All History */}
-        {(activeTab === 'today' || activeTab === 'all_history') && (
+        {activeTab !== 'unmarked' && (
           <div>
             {displayedRecords.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '48px 20px', color: 'var(--text-muted)' }}>
@@ -358,6 +378,7 @@ export const Attendance = () => {
                       <th>Program</th>
                       <th>Batch Schedule</th>
                       <th>Date & Time</th>
+                      <th>Session</th>
                       <th>Streak</th>
                       <th>Assigned Trainer</th>
                       <th style={{ textAlign: 'right' }}>Actions</th>
@@ -399,6 +420,9 @@ export const Attendance = () => {
                             </div>
                           </div>
                         </td>
+                        <td style={{ whiteSpace: 'nowrap', fontSize: '13px' }}>
+                          {r.checkedOutAt ? sessionLength(r) : r.date === todayStr ? <span className="badge badge-wa">Inside, {sessionLength(r)}</span> : 'No check-out'}
+                        </td>
                         <td>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
                             <Flame size={15} color="#D97706" />
@@ -414,6 +438,12 @@ export const Attendance = () => {
                         </td>
                         <td>
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px' }}>
+                            {r.date === todayStr && !r.checkedOutAt && (
+                              <button onClick={() => checkOutMember(r)} className="btn btn-glass-primary btn-sm" style={{ padding: '6px 10px', fontSize: '12px', whiteSpace: 'nowrap' }}>
+                                <LogOut size={13} />
+                                <span>Check Out</span>
+                              </button>
+                            )}
                             <button
                               onClick={() => handleSendKudos(r)}
                               title="Send Workout Kudos via WhatsApp"
@@ -421,16 +451,16 @@ export const Attendance = () => {
                               style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '6px 10px', fontSize: '12px' }}
                             >
                               <MessageSquare size={13} />
-                              <span>WhatsApp Kudos</span>
+                              <span>Kudos</span>
                             </button>
-                            <button
+                            {r.date === todayStr && <button
                               onClick={() => removeCheckIn(r.id)}
                               title="Undo Check-In"
                               className="btn btn-glass btn-sm"
                               style={{ padding: '6px 8px', color: '#EF4444' }}
                             >
                               <Trash2 size={13} />
-                            </button>
+                            </button>}
                           </div>
                         </td>
                       </tr>
