@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { MessageCircle } from 'lucide-react';
+import { MessageCircle, Fingerprint } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { todayStr, entryProblem, calculateDaysRemaining, phoneKey } from '../lib/membership';
 import { sessionLength } from '../lib/workouts';
 import { PageHeader, CardTitle, Empty, PlanBadge } from './PageHeader';
+import { FingerprintDemo } from './FingerprintDemo';
 
 export const VisitButton = ({ member }) => {
   const { attendance, checkInMember, checkOutMember, setSelectedMemberForRenew, toggleFreezeSubscription } = useApp();
@@ -22,6 +23,7 @@ export const VisitButton = ({ member }) => {
 export const Today = () => {
   const { members, attendance, setSelectedMemberForDetail: open, setSelectedMemberForRenew, setSelectedMemberForChat } = useApp();
   const [query, setQuery] = useState('');
+  const [scanning, setScanning] = useState(false);
   const today = todayStr();
   const visits = attendance.filter(a => a.date === today);
   const inside = visits.filter(a => !a.checkedOutAt);
@@ -34,7 +36,8 @@ export const Today = () => {
 
   return (
     <>
-      <PageHeader title="Today" />
+      <PageHeader title="Today"><button className="btn btn-glass" onClick={() => setScanning(true)}><Fingerprint size={16} />Fingerprint demo</button></PageHeader>
+      {scanning && <FingerprintDemo onClose={() => setScanning(false)} />}
       <div className="stats">
         <div><b>{inside.length}</b>inside now</div>
         <div><b>{visits.length}</b>came today</div>
