@@ -1172,3 +1172,4 @@ p {
 .input-field:focus { outline: none; border-color: var(--blue-primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
 
 .badge-gold { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
+@media print { .navbar-header, .desktop-sidebar, .mobile-bottom-nav, .no-print { display: none !important; } .card { break-inside: avoid; box-shadow: none; } }

@@ -127,12 +127,12 @@ export const createDemoClient = () => {
       if (q.action !== 'select') keep();
       const out = copy(hit);
       if (q.sort) out.sort((a, b) => (a[q.sort[0]] < b[q.sort[0]] ? -1 : 1) * (q.sort[1] ? 1 : -1));
-      return { data: out, error: null };
+      return { data: q.range ? out.slice(q.range[0], q.range[1] + 1) : out, error: null };
     };
     const api = {
       select: () => api,
-      order: (key, { ascending = true } = {}) => { q.sort = [key, ascending]; return api; },
-      limit: () => api,
+      order: (key, { ascending = true } = {}) => { q.sort ??= [key, ascending]; return api; },
+      range: (from, to) => { q.range = [from, to]; return api; },
       eq: (k, v) => { q.filters.push([k, v]); return api; },
       insert: (rows) => { q.action = 'insert'; q.rows = rows; return api; },
       update: (rows) => { q.action = 'update'; q.rows = rows; return api; },

@@ -1,11 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import {
   SYSTEM_CONFIG,
-  INITIAL_EVENTS,
-  INITIAL_OFFERS,
-  WHATSAPP_TEMPLATES,
-  HISTORICAL_ANALYTICS,
-  SEASONALITY_INSIGHTS
+  WHATSAPP_TEMPLATES
 } from '../data/initialData';
 import {
   supabase,
@@ -96,7 +92,7 @@ const buildMessage = (member, type, message, ownerAlert) => ({
   recipientName: member.name,
   type,
   message,
-  status: 'Delivered',
+  status: 'Logged',
   ownerAlert
 });
 
@@ -162,10 +158,8 @@ export const AppProvider = ({ children }) => {
       return saved ? JSON.parse(saved) : {
         businessPhone: SYSTEM_CONFIG.businessPhone,
         ownerPhone: SYSTEM_CONFIG.ownerPhone,
-        phoneNumberId: "109845620938471",
-        wabaId: "982340912834019",
-        webhookStatus: "Active & Listening (SSL Verified)",
-        metaStatus: "Green Verified Business",
+        phoneNumberId: '',
+        wabaId: '',
         autoExpiryScanEnabled: true,
         autoBirthdayGreetingEnabled: true
       };
@@ -173,10 +167,8 @@ export const AppProvider = ({ children }) => {
       return {
         businessPhone: SYSTEM_CONFIG.businessPhone,
         ownerPhone: SYSTEM_CONFIG.ownerPhone,
-        phoneNumberId: "109845620938471",
-        wabaId: "982340912834019",
-        webhookStatus: "Active & Listening (SSL Verified)",
-        metaStatus: "Green Verified Business",
+        phoneNumberId: '',
+        wabaId: '',
         autoExpiryScanEnabled: true,
         autoBirthdayGreetingEnabled: true
       };
@@ -282,15 +274,25 @@ export const AppProvider = ({ children }) => {
   const signedInId = currentUser?.id;
 
   const loadCloudData = useCallback(async () => {
+    // The database returns at most 1,000 rows at a time, so ask until there are no more.
+    const all = async (table, key, ascending) => {
+      const rows = [];
+      for (;;) {
+        const { data, error } = await supabase.from(table).select('*').order(key, { ascending }).order('id', { ascending: true }).range(rows.length, rows.length + 999);
+        if (error) return { error };
+        rows.push(...data);
+        if (data.length < 1000) return { data: rows };
+      }
+    };
     setCloudSyncStatus('syncing');
     const results = await Promise.all([
-      supabase.from('members').select('*').order('created_at', { ascending: false }),
-      supabase.from('attendance').select('*').order('created_at', { ascending: false }),
-      supabase.from('events').select('*').order('date', { ascending: true }),
-      supabase.from('offers').select('*').order('valid_until', { ascending: true }),
-      supabase.from('staff').select('*').order('created_at', { ascending: true }),
-      supabase.from('workouts').select('*').order('date', { ascending: false }),
-      supabase.from('enquiries').select('*').order('created_at', { ascending: false })
+      all('members', 'created_at', false),
+      all('attendance', 'created_at', false),
+      all('events', 'date', true),
+      all('offers', 'valid_until', true),
+      all('staff', 'created_at', true),
+      all('workouts', 'date', false),
+      all('enquiries', 'created_at', false)
     ]);
     const failed = results.find(r => r.error);
     if (failed) {
@@ -369,7 +371,7 @@ export const AppProvider = ({ children }) => {
   const [deviceData, setDeviceData] = useState(readDeviceData);
   const devicePlan = useMemo(() => {
     if (cloudSyncStatus !== 'connected') return null;
-    const sample = new Set([...INITIAL_EVENTS, ...INITIAL_OFFERS].map(x => x.id));
+    const sample = new Set(['evt-01', 'evt-02', 'evt-03', 'off-01', 'off-02', 'off-03']); // came with older versions
     const missing = (local, cloud) => local.filter(x => !sample.has(x.id) && !cloud.some(c => c.id === x.id));
     const plan = planDeviceUpload(deviceData, { members, attendance });
     return { ...plan, events: missing(deviceData.events, events), offers: missing(deviceData.offers, offers) };
@@ -772,8 +774,6 @@ export const AppProvider = ({ children }) => {
       staff,
       addStaff,
       removeStaff,
-      historicalAnalytics: HISTORICAL_ANALYTICS,
-      seasonalityInsights: SEASONALITY_INSIGHTS,
       attendance,
       checkInMember,
       removeCheckIn,

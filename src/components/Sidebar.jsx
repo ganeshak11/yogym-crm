@@ -91,7 +91,7 @@ export const Sidebar = () => {
       id: 'whatsapp',
       label: 'WhatsApp CRM & Alerts',
       icon: MessageSquare,
-      badge: 'Live',
+      badge: null,
       badgeColor: '#15803D',
       badgeBg: '#F0FDF4',
       adminOnly: false
@@ -309,7 +309,7 @@ export const Sidebar = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <div className="pulse-indicator"></div>
             <span style={{ fontSize: '12px', fontWeight: '800', color: '#0F172A' }}>
-              WhatsApp Engine Online
+              Studio Contacts
             </span>
           </div>
           <div style={{ fontSize: '11.5px', color: '#475569' }}>

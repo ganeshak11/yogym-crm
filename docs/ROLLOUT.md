@@ -19,7 +19,7 @@ database is locked, and the new app cannot save until it is. Pick a time when th
    - Master Som (owner)
    - Gym Desk (staff)
    - Tech Co-Admin (owner)
-4. **SQL Editor:** on a new project, run `supabase/schema.sql` first. It adds sample members, so delete those later.
+4. **SQL Editor:** on a new project, run `supabase/schema.sql` first. It adds no sample data.
    Then run `supabase/002_secure_access.sql`, and after it `supabase/003_sessions_workouts_enquiries.sql`.
 5. **Deploy the new app** with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set.
    Never use the `service_role` key in the app.

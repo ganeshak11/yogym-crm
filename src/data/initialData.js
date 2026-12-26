@@ -1,6 +1,5 @@
-// Initial Seed Data for Som YOGYM CRM & Analytics Platform
+// Business details, message templates and prices for Som YOGYM
 // STRICT RULE COMPLIANCE: ZERO PAYMENT DATA / ZERO PAYMENT LOGIC
-// PRODUCTION CONFIGURATION: ZERO MOCK MEMBERS, ZERO MOCK ATTENDANCE
 
 export const SYSTEM_CONFIG = {
   businessName: "Som YOGYM",
@@ -11,94 +10,8 @@ export const SYSTEM_CONFIG = {
   formattedOwnerPhone: "+91 86184 84882",
   location: "Som YOGYM Flagship Studio, 80 Feet Road, Mysuru",
   workingHours: "05:30 AM - 10:30 PM (Mon-Sat) | 07:00 AM - 01:00 PM (Sun)",
-  logoUrl: "/yogym-logo.png",
-  apiVersion: "Meta WhatsApp Cloud API v19.0",
-  apiStatus: "Connected & Verified (Green Badge)"
+  logoUrl: "/yogym-logo.png"
 };
-
-// Zero Mock Members - Clean Production Slate
-export const INITIAL_MEMBERS = [];
-
-export const INITIAL_EVENTS = [
-  {
-    id: "evt-01",
-    title: "International Yoga & Tibetan Sound Bath Evening",
-    category: "Yoga & Mindfulness",
-    date: "2026-10-04",
-    time: "05:30 PM - 07:30 PM",
-    venue: "Som YOGYM Grand Yoga Shala",
-    instructor: "Lead Yoga Guru",
-    capacity: 45,
-    registeredCount: 0,
-    attendees: [],
-    status: "Open",
-    description: "An immersive evening featuring 90 minutes of restorative Yin Yoga coupled with resonant Tibetan singing bowls for deep cellular rejuvenation.",
-    broadcastTemplate: "*Som YOGYM Special Event Alert*\n\nJoin us for the *International Yoga & Tibetan Sound Bath Evening*!\n\nDate: Sunday, 04-Oct-2026\nTime: 05:30 PM - 07:30 PM\nVenue: Som YOGYM Grand Yoga Shala\n\nComplimentary for all active Yoga & Hybrid members. Reserve your mat slot today via WhatsApp!"
-  },
-  {
-    id: "evt-02",
-    title: "YOGYM Annual Bench Press Championship 2026",
-    category: "Gym & Strength",
-    date: "2026-10-18",
-    time: "09:00 AM - 01:00 PM",
-    venue: "Som YOGYM Heavy Iron Zone",
-    instructor: "Master Som (Head Coach)",
-    capacity: 30,
-    registeredCount: 0,
-    attendees: [],
-    status: "Open",
-    description: "Our signature annual bench press tournament! Compete across weight divisions for the prestigious Som YOGYM Golden Bench Trophy.",
-    broadcastTemplate: "*THE BENCH OF FITNESS CHAMPIONSHIP 2026*\n\nSom YOGYM presents our premier annual Bench Press Showdown!\n\nDate: 18-Oct-2026\nTime: 09:00 AM\nVenue: Som YOGYM Iron Zone\nTested Rules: 3 Attempts, Strict Pause, Master Som Judging\n\nShow your strength! Reply *BENCH* to register your slot."
-  },
-  {
-    id: "evt-03",
-    title: "Pranayama & Breathwork Masterclass for Lung Capacity",
-    category: "Yoga",
-    date: "2026-10-11",
-    time: "06:30 AM - 08:00 AM",
-    venue: "Som YOGYM Terrace Garden",
-    instructor: "Yoga Instructor",
-    capacity: 50,
-    registeredCount: 0,
-    attendees: [],
-    status: "Open",
-    description: "Learn ancient breath control techniques: Kapalabhati, Bhastrika, and Nadi Shodhana to expand VO2 max and eliminate mental fatigue.",
-    broadcastTemplate: "*Sunrise Breathwork Masterclass*\n\nMaster the power of pure oxygen at Som YOGYM Terrace!\n\nDate: 11-Oct-2026\nTime: 06:30 AM - 08:00 AM\n\nBoost endurance and lung capacity. Open to all members."
-  }
-];
-
-export const INITIAL_OFFERS = [
-  {
-    id: "off-01",
-    title: "Festive Pre-Season Renewal Privilege",
-    code: "YOGYM-RENEW-BONUS",
-    program: "All Programs (Gym / Yoga / Hybrid)",
-    validUntil: "2026-10-15",
-    description: "Renew your 6-Month or 12-Month subscription before expiry and receive 15 extra complimentary workout days added to your account.",
-    targetAudience: "Expiring within 14 Days",
-    broadcastMessage: "*EXCLUSIVE MEMBER PRIVILEGE*\n\nDear Member, renew your Som YOGYM plan this week and get *15 Extra Complimentary Days* added immediately to your subscription!\n\nKeep your streak unbroken. Reply *RENEW* to lock in your extension with Master Som."
-  },
-  {
-    id: "off-02",
-    title: "Dual Discipline Hybrid Upgrade Month",
-    code: "HYBRID-UPGRADE",
-    program: "Hybrid Combo",
-    validUntil: "2026-10-31",
-    description: "Exclusive for single-discipline Gym or Yoga members: Upgrade to our Hybrid Pass (Full Gym Floor + Daily Yoga Studio) with priority trainer assessment.",
-    targetAudience: "Gym Only & Yoga Only Members",
-    broadcastMessage: "*UPGRADE TO DUAL FITNESS*\n\nCombine the raw power of the Gym with the fluidity and inner peace of Yoga!\n\nUpgrade your current single plan to *Som YOGYM Hybrid Pass* this month. Experience complete holistic fitness under one roof."
-  },
-  {
-    id: "off-03",
-    title: "Workout Buddy Pass Week",
-    code: "BUDDY-PASS",
-    program: "All Programs",
-    validUntil: "2026-10-07",
-    description: "Active members can bring one workout partner or yoga companion for 3 complimentary guest sessions this week.",
-    targetAudience: "All Active Members",
-    broadcastMessage: "*BRING A WORKOUT BUDDY TO SOM YOGYM*\n\nFitness is better together! As an active member, you are invited to bring a friend, family member, or colleague for 3 free guest passes this week.\n\nShow them why Som YOGYM is The Bench Of Fitness!"
-  }
-];
 
 export const WHATSAPP_TEMPLATES = [
   {
@@ -174,60 +87,3 @@ export const PRICE_LIST = {
     { name: 'Strength + Yoga Combo, 12 sessions', price: '₹12,000' }
   ]
 };
-
-// Historical Monthly Analytics Data (Strictly member counts, subscription tenures, retention %, churn %, gym vs yoga - 0 payments!)
-export const HISTORICAL_ANALYTICS = [
-  { month: "Oct 2025", totalActive: 142, gymActive: 82, yogaActive: 44, hybridActive: 16, renewals: 38, newJoins: 22, churned: 5, retentionRate: 88.4 },
-  { month: "Nov 2025", totalActive: 154, gymActive: 88, yogaActive: 48, hybridActive: 18, renewals: 42, newJoins: 20, churned: 8, retentionRate: 84.0 },
-  { month: "Dec 2025", totalActive: 159, gymActive: 90, yogaActive: 50, hybridActive: 19, renewals: 39, newJoins: 16, churned: 11, retentionRate: 78.0 },
-  { month: "Jan 2026", totalActive: 198, gymActive: 110, yogaActive: 62, hybridActive: 26, renewals: 52, newJoins: 55, churned: 6, retentionRate: 89.6 },
-  { month: "Feb 2026", totalActive: 205, gymActive: 114, yogaActive: 64, hybridActive: 27, renewals: 49, newJoins: 19, churned: 12, retentionRate: 80.3 },
-  { month: "Mar 2026", totalActive: 212, gymActive: 118, yogaActive: 66, hybridActive: 28, renewals: 54, newJoins: 21, churned: 14, retentionRate: 79.4 },
-  { month: "Apr 2026", totalActive: 228, gymActive: 126, yogaActive: 71, hybridActive: 31, renewals: 58, newJoins: 29, churned: 13, retentionRate: 81.7 },
-  { month: "May 2026", totalActive: 236, gymActive: 130, yogaActive: 74, hybridActive: 32, renewals: 62, newJoins: 24, churned: 16, retentionRate: 79.5 },
-  { month: "Jun 2026", totalActive: 245, gymActive: 132, yogaActive: 79, hybridActive: 34, renewals: 65, newJoins: 26, churned: 17, retentionRate: 79.3 },
-  { month: "Jul 2026", totalActive: 240, gymActive: 130, yogaActive: 76, hybridActive: 34, renewals: 59, newJoins: 15, churned: 20, retentionRate: 74.7 },
-  { month: "Aug 2026", totalActive: 248, gymActive: 134, yogaActive: 79, hybridActive: 35, renewals: 67, newJoins: 23, churned: 15, retentionRate: 81.7 },
-  { month: "Sep 2026", totalActive: 258, gymActive: 138, yogaActive: 83, hybridActive: 37, renewals: 72, newJoins: 28, churned: 18, retentionRate: 80.0 }
-];
-
-export const SEASONALITY_INSIGHTS = [
-  {
-    period: "January - New Year Surge",
-    impact: "+35% Joinee Spike",
-    gymTrend: "High Gym Surge",
-    yogaTrend: "Moderate Yoga Rise",
-    recommendation: "Run morning onboarding batches and send motivational WhatsApp workout accountability digests."
-  },
-  {
-    period: "April - May - Pre-Summer Fitness Drive",
-    impact: "+22% Membership Surge",
-    gymTrend: "High Hypertrophy Focus",
-    yogaTrend: "High Sunrise Yoga Demand",
-    recommendation: "Promote Hybrid pass (Gym + Yoga) to capture both strength and mobility enthusiasts."
-  },
-  {
-    period: "June - International Yoga Month",
-    impact: "+40% Yoga Trial Inquiries",
-    gymTrend: "Stable",
-    yogaTrend: "Peak Yoga Registrations",
-    recommendation: "Host rooftop sound healing masterclasses and broadcast complimentary companion passes."
-  },
-  {
-    period: "July - August - Monsoon Transition",
-    impact: "-8% Attendance Dip (Rainy mornings)",
-    gymTrend: "Slight Morning Drop",
-    yogaTrend: "Evening Sessions Rise",
-    recommendation: "Deploy WhatsApp attendance check-ins and indoor wellness challenges."
-  },
-  {
-    period: "October - November - Festival & Post-Diwali Revival",
-    impact: "+28% Renewal & Detox Surge",
-    gymTrend: "Post-Festive Heavy Training",
-    yogaTrend: "Detox & Pranayama Surges",
-    recommendation: "Send early renewal privilege broadcasts with 15-day complimentary extensions."
-  }
-];
-
-// Zero Mock Attendance - Clean Production Slate
-export const INITIAL_ATTENDANCE = [];

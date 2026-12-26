@@ -234,7 +234,7 @@ export const Dashboard = ({ onOpenAddMember }) => {
           </div>
           <div style={{ marginTop: '14px', fontSize: '12px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span className="pulse-indicator"></span>
-            <span>Automated scan active</span>
+            <span>Run the scan to log reminders</span>
           </div>
         </div>
 
@@ -260,7 +260,7 @@ export const Dashboard = ({ onOpenAddMember }) => {
         <div className="card">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
             <span style={{ fontSize: '11.5px', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontWeight: '700' }}>
-              Retention Strength
+              Active Share
             </span>
             <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#EFF6FF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Trophy size={18} color="var(--blue-primary)" />
@@ -270,7 +270,7 @@ export const Dashboard = ({ onOpenAddMember }) => {
             {renewalRate}%
           </div>
           <div style={{ marginTop: '14px', fontSize: '12px', color: '#166534', fontWeight: '600' }}>
-            +4.2% vs previous quarter
+            of all members have over a week left
           </div>
         </div>
       </div>

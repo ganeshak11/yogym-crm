@@ -8,9 +8,7 @@ import {
   CheckCheck, 
   Clock, 
   Settings, 
-  ShieldCheck, 
   Search, 
-  Check, 
   Layers,
   ArrowLeft
 } from 'lucide-react';
@@ -70,7 +68,7 @@ export const WhatsAppCRM = () => {
             <span>WhatsApp CRM & Automation Hub</span>
           </h1>
           <p style={{ fontSize: '12.5px', color: '#64748B', marginTop: '2px' }}>
-            Official outbound gateway for Som YOGYM, Mysuru (Zero Payments). Expiry alerts, automated queues & chat simulator.
+            Messages are saved to each member's history. Use "Open in WhatsApp" to send one yourself.
           </p>
         </div>
 
@@ -83,9 +81,8 @@ export const WhatsAppCRM = () => {
             <span style={{ color: '#64748B' }}>Owner:</span>
             <strong style={{ color: '#1D4ED8', fontFamily: 'var(--font-mono)' }}>+91 {systemConfig.ownerPhone}</strong>
             <span style={{ color: '#CBD5E1' }}>|</span>
-            <span style={{ color: '#16A34A', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '700' }}>
-              <ShieldCheck size={14} />
-              <span>Meta Verified</span>
+            <span style={{ color: '#B45309', fontWeight: '700' }}>
+              <span>Sending not connected</span>
             </span>
           </div>
 
@@ -541,24 +538,16 @@ export const WhatsAppCRM = () => {
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
               <span style={{ fontSize: '13px', fontWeight: '700', color: '#0F172A' }}>
-                Automated Daily Expiry Cron Scanner
+                Daily expiry scan
               </span>
-              <span className="badge badge-blue">Active (08:00 AM IST)</span>
+              <span className="badge badge-blue">Manual</span>
             </div>
             <p style={{ fontSize: '12px', color: '#475569', lineHeight: '1.45' }}>
-              Automatically scans all member records daily, calculates days remaining, and queues 7-day, 3-day, day-of-expiry, and grace period messages from <strong>7019292002</strong>, and sends a consolidated digest to Owner <strong>8618484882</strong> at Som YOGYM, Mysuru.
+              Press Scan Expiries to log reminders for plans ending in 7 days, 3 days and today, and birthday wishes.
             </p>
           </div>
 
-          <button 
-            type="button"
-            onClick={() => showToast("Meta WhatsApp API configuration saved successfully!", "Settings Updated", "blue")}
-            className="btn btn-glass-primary"
-            style={{ padding: '9px 20px' }}
-          >
-            <Check size={15} />
-            <span>Save API Configuration</span>
-          </button>
+          <p style={{ fontSize: '13px', color: '#475569' }}>Automatic sending needs an approved WhatsApp Business account and is not set up yet.</p>
         </div>
       )}
     </div>

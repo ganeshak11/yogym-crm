@@ -540,7 +540,7 @@ export const StaffAccess = () => {
               <div style={{ background: '#F8FAFC', padding: '12px', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
                 <span style={{ fontSize: '11px', textTransform: 'uppercase', color: '#64748B', fontWeight: '700' }}>Emergency Contact</span>
                 <div style={{ fontSize: '13.5px', fontWeight: '600', color: '#0F172A', marginTop: '4px' }}>
-                  {selectedStaffForView.emergencyContact || 'Verified on physical studio file'}
+                  {selectedStaffForView.emergencyContact || 'Not added'}
                 </div>
               </div>
 
