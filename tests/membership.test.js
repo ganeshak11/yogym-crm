@@ -41,10 +41,10 @@ test('IDs are not reused after a removal', () => {
   assert.equal(r.nextId([], 'YGM-', 1001), 'YGM-1001');
   assert.equal(r.nextId([{ id: 'STF-04' }], 'STF-', 1, 2), 'STF-05');
 });
-test('device upload skips cloud members and fixes clashing IDs', () => {
-  const plan = r.planDeviceUpload(
-    { members: [m({ phone: '9000000099' }), m({ id: 'YGM-1002', phone: '+91 90000 00010' })], attendance: [{ id: 'a1', memberId: 'YGM-1001', date: T }, { id: 'a2', memberId: 'YGM-1002', date: T }, { id: 'a3', memberId: 'gone', date: T }] },
-    { members: [m()], attendance: [{ id: 'x', memberId: 'YGM-1001', date: T }] });
-  assert.deepEqual(plan.members.map(x => x.id), ['YGM-1003']);
-  assert.deepEqual(plan.attendance.map(x => x.memberId), ['YGM-1003']);
+test('plan status in plain words', () => {
+  assert.equal(r.planStatus(m(), T).text, 'Active');
+  assert.equal(r.planStatus(m({ endDate: '2026-12-25' }), T).text, 'Ends in 1 day');
+  assert.equal(r.planStatus(m({ endDate: '2026-12-20' }), T).text, 'Ended 4 days ago');
+  assert.equal(r.planStatus(m({ startDate: '2026-12-26' }), T).text, 'Starts in 2 days');
+  assert.equal(r.phoneKey('+91 90000-00010'), '9000000010');
 });

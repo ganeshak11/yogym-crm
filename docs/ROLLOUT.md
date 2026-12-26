@@ -4,10 +4,7 @@ The database change and the new app version must go live together. The old app s
 database is locked, and the new app cannot save until it is. Pick a time when the gym is closed. Allow 30 minutes.
 
 ## Before you start
-1. **Find out where the current records are.** Older versions did not save everyday changes to the cloud, only
-   "Push to Cloud" did. On **each** device the gym uses, open the app and export the members CSV.
-   Do not clear any browser data.
-2. In Supabase, take a backup (Database > Backups), or export each table as CSV on the free plan.
+1. In Supabase, take a backup (Database > Backups), or export each table as CSV on the free plan.
 
 ## Go live
 1. **Supabase > Authentication > Sign In / Providers > Email:** on, with **Confirm email on**.
@@ -23,20 +20,19 @@ database is locked, and the new app cannot save until it is. Pick a time when th
    Then run `supabase/002_secure_access.sql`, and after it `supabase/003_sessions_workouts_enquiries.sql`.
 5. **Deploy the new app** with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set.
    Never use the `service_role` key in the app.
-6. **Sign in as owner on each device.** Click "Supabase Live". If it lists older records on that device, upload them,
-   then check any end dates it says are different.
+6. **Sign in as owner** and add the first member.
 
 ## Check it worked
 - Signed out, no member data shows.
 - Add a test member, reload, and they are still there. Then remove them.
 - Try to check in an expired member. It should be refused.
-- Sign in as Gym Desk: Staff, Analytics and Broadcasts are locked.
+- Sign in as Gym Desk: Reports and Staff are not in the menu.
 
 ## Afterwards
 - **Email:** Supabase's built-in email only reaches your own Supabase team and is tightly limited. Password resets and
   "First time here?" need your own email service under Authentication > Emails > SMTP Settings.
   Until then, add staff sign-ins by hand as in step 3.
-- **New staff:** the owner adds them with their email under Staff & Roles, then they get a sign-in.
+- **New staff:** the owner adds them with their email under Staff, then they get a sign-in.
 - **Member app:** a member signs in at the same address with the email on their record, using "First time here?". They see
   only their own plan, visits, workouts, events and messages. Desk and health notes are never sent to them.
   If two members share an email, neither can sign in until one is changed.
@@ -52,5 +48,5 @@ Redeploy the previous version and restore the backup. The old version cannot rea
 would expose member records again, so fix forward if you can.
 
 ## Tests
-- `npm test` checks dates, freezing, renewals, entry and device upload.
+- `npm test` checks dates, freezing, renewals, entry and reports.
 - `tests/access_rules.sql` and `tests/member_rules.sql` check who can do what. Run them only on a throwaway database.

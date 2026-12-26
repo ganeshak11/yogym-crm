@@ -1,25 +1,34 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { X } from 'lucide-react';
+import { planStatus } from '../lib/membership';
 
-export const PageHeader = ({ icon: Icon, title, text, children }) => (
-  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
-    <div>
-      <h1 style={{ fontSize: '26px', fontWeight: '800', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '10px' }}>
-        <Icon size={26} color="var(--blue-primary)" />
-        <span>{title}</span>
-      </h1>
-      {text && <p style={{ fontSize: '14px', color: 'var(--text-secondary)', marginTop: '3px' }}>{text}</p>}
+export const PageHeader = ({ title, children }) => (
+  <div className="page-header"><h1>{title}</h1>{children && <div className="row">{children}</div>}</div>
+);
+
+export const CardTitle = ({ children }) => <h2 className="card-title">{children}</h2>;
+
+export const Line = ({ label, children }) => <div className="line"><span>{label}</span><strong>{children}</strong></div>;
+
+export const Empty = ({ children }) => <p className="muted">{children}</p>;
+
+export const PlanBadge = ({ member }) => {
+  const { text, tone } = planStatus(member);
+  return <span className={`badge tone-${tone}`}>{text}</span>;
+};
+
+export const Modal = ({ title, onClose, wide, children }) => {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+  return (
+    <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className={`modal-dialog ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
+        <div className="modal-head"><h2>{title}</h2><button type="button" className="icon-btn" aria-label="Close" onClick={onClose}><X size={20} /></button></div>
+        {children}
+      </div>
     </div>
-    {children}
-  </div>
-);
-
-export const CardTitle = ({ children }) => (
-  <h2 style={{ fontSize: '16px', fontWeight: '800', color: 'var(--text-primary)', marginBottom: '12px' }}>{children}</h2>
-);
-
-export const Line = ({ label, children }) => (
-  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', padding: '10px 0', borderTop: '1px solid #E2E8F0', fontSize: '14px' }}>
-    <span style={{ color: 'var(--text-secondary)' }}>{label}</span>
-    <strong style={{ color: 'var(--text-primary)', textAlign: 'right' }}>{children}</strong>
-  </div>
-);
+  );
+};

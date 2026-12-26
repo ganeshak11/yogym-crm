@@ -1,6 +1,6 @@
 # Som YOGYM CRM
 
-Members, renewals, attendance, events and message history for Som YOGYM. React and Vite, with Supabase for sign-in and data.
+Members, visits, renewals, enquiries and events for Som YOGYM. React and Vite, with Supabase for sign-in and data.
 
 ## Run it
 1. `npm install`
@@ -22,4 +22,4 @@ top to view it as the owner, the front desk or a member. `npm run dev:demo` runs
 - `supabase/002_secure_access.sql`: who can read and change what, and the entry rule
 - `supabase/003_sessions_workouts_enquiries.sql`: check-out, workouts, enquiries and the member app
 
-The door screen is a preview: no fingerprint machine is connected. Messages are saved to each member's history. The app does not send them on WhatsApp by itself.
+WhatsApp messages open in WhatsApp for staff to send. Nothing is sent automatically.

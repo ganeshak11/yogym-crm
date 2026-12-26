@@ -79,44 +79,17 @@ export const nextId = (rows, prefix, first, pad = 0) => {
   return prefix + String(Math.max(first - 1, ...used) + 1).padStart(pad, '0');
 };
 
-const phoneKey = (phone) => String(phone || '').replace(/\D/g, '').slice(-10);
+// The 10-digit number, whatever way it was typed.
+export const phoneKey = (phone) => String(phone || '').replace(/\D/g, '').slice(-10);
 
-/**
- * Records saved only in this browser by older versions, ready to upload.
- * A local ID already used in the cloud by someone else gets a new one, and visits follow it.
- */
-export const planDeviceUpload = (local, cloud) => {
-  const cloudPhones = new Map(cloud.members.map(m => [phoneKey(m.phone), m.id]));
-  const taken = [...cloud.members];
-  const idMap = new Map();
-  const members = [];
-  for (const m of local.members) {
-    const existing = cloudPhones.get(phoneKey(m.phone));
-    if (existing) { idMap.set(m.id, existing); continue; }
-    const id = taken.some(t => t.id === m.id) ? nextId([...taken, ...local.members], 'YGM-', 1001) : m.id;
-    idMap.set(m.id, id);
-    const row = { ...m, id };
-    members.push(row);
-    taken.push(row);
-    cloudPhones.set(phoneKey(m.phone), id);
-  }
-  const visit = (a) => `${a.memberId}|${a.date}`;
-  const seen = new Set(cloud.attendance.map(visit));
-  const usedIds = new Set(cloud.attendance.map(a => a.id));
-  const attendance = [];
-  for (const a of local.attendance) {
-    if (!idMap.has(a.memberId)) continue;
-    const row = { ...a, memberId: idMap.get(a.memberId) };
-    if (seen.has(visit(row))) continue;
-    if (usedIds.has(row.id)) row.id = `${row.id}-${row.memberId}`;
-    seen.add(visit(row));
-    usedIds.add(row.id);
-    attendance.push(row);
-  }
-  // Same person, different end date: someone has to decide which one is right.
-  const conflicts = local.members.flatMap(m => {
-    const match = cloud.members.find(c => phoneKey(c.phone) === phoneKey(m.phone));
-    return match && match.endDate !== m.endDate ? [{ name: match.name, id: match.id, cloudEnd: match.endDate, deviceEnd: m.endDate }] : [];
-  });
-  return { members, attendance, conflicts, idMap };
+// Plan status in plain words. tone: good, soon, bad or idle.
+export const planStatus = (member, today = todayStr()) => {
+  const days = calculateDaysRemaining(member.endDate, today);
+  const count = (n) => `${n} day${n === 1 ? '' : 's'}`;
+  if (member.isFrozen) return { text: 'Frozen', tone: 'idle' };
+  if (member.startDate && daysBetween(today, member.startDate) > 0) return { text: `Starts in ${count(daysBetween(today, member.startDate))}`, tone: 'idle' };
+  if (days < 0) return { text: `Ended ${count(-days)} ago`, tone: 'bad' };
+  if (days === 0) return { text: 'Ends today', tone: 'soon' };
+  if (days <= 7) return { text: `Ends in ${count(days)}`, tone: 'soon' };
+  return { text: 'Active', tone: 'good' };
 };

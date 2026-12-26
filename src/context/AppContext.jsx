@@ -1,7 +1,6 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import {
-  SYSTEM_CONFIG,
-  WHATSAPP_TEMPLATES
+  SYSTEM_CONFIG
 } from '../data/initialData';
 import {
   supabase,
@@ -30,40 +29,12 @@ import {
   resumeMember,
   renewMember,
   entryProblem,
-  nextId,
-  planDeviceUpload
+  nextId
 } from '../lib/membership';
 
 export { calculateDaysRemaining, computeLifecycleStatus, computeEndDate };
 
 const AppContext = createContext();
-
-const API_CONFIG_KEY = 'yogym_crm_apiconfig_prod_v4';
-
-// Older versions kept records only in this browser. They are read here so the owner can upload them, never written.
-const DEVICE_KEYS = {
-  members: 'yogym_crm_members_prod_v4',
-  attendance: 'yogym_crm_attendance_prod_v4',
-  events: 'yogym_crm_events_prod_v4',
-  offers: 'yogym_crm_offers_prod_v4'
-};
-
-const readDeviceData = () => Object.fromEntries(Object.entries(DEVICE_KEYS).map(([name, key]) => {
-  try {
-    const rows = JSON.parse(localStorage.getItem(key));
-    return [name, Array.isArray(rows) ? rows : []];
-  } catch {
-    return [name, []];
-  }
-}));
-
-// The old sign-in and its cached staff list are no longer used.
-try {
-  ['yogym_auth_session_v2', 'yogym_auth_session_v3', 'yogym_auth_session_v4', 'yogym_crm_staff_prod_v4', 'yogym_crm_role_prod_v4', 'yogym_crm_chat_log_prod_v4']
-    .forEach(key => { localStorage.removeItem(key); sessionStorage.removeItem(key); });
-} catch {
-  // Storage is blocked; nothing to clean.
-}
 
 // Reset and invite emails return here with the type in the address. Read it before Supabase clears it.
 const openedFromEmailLink = typeof window !== 'undefined' && /type=(recovery|invite)/.test(window.location.hash);
@@ -75,11 +46,6 @@ const explain = (error) => {
   if (/fetch|network/i.test(error.message || '')) return 'Could not reach the database. Check the internet connection.';
   return error.message || 'The database refused the change.';
 };
-
-const fillTemplate = (text, m) => text
-  .replace(/{{name}}|{name}/g, () => m.name)
-  .replace(/{{program}}/g, () => m.program)
-  .replace(/{{end_date}}/g, () => formatDateDMY(m.endDate));
 
 // crypto.randomUUID only exists on https pages; this works everywhere.
 const randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
@@ -149,31 +115,7 @@ export const AppProvider = ({ children }) => {
   const [memberApp, setMemberApp] = useState(null); // set when a member, not staff, is signed in
 
   // Active Navigation Tab
-  const [activeTab, setActiveTab] = useState('dashboard');
-
-  // WhatsApp API Settings
-  const [apiConfig, setApiConfig] = useState(() => {
-    try {
-      const saved = localStorage.getItem(API_CONFIG_KEY);
-      return saved ? JSON.parse(saved) : {
-        businessPhone: SYSTEM_CONFIG.businessPhone,
-        ownerPhone: SYSTEM_CONFIG.ownerPhone,
-        phoneNumberId: '',
-        wabaId: '',
-        autoExpiryScanEnabled: true,
-        autoBirthdayGreetingEnabled: true
-      };
-    } catch {
-      return {
-        businessPhone: SYSTEM_CONFIG.businessPhone,
-        ownerPhone: SYSTEM_CONFIG.ownerPhone,
-        phoneNumberId: '',
-        wabaId: '',
-        autoExpiryScanEnabled: true,
-        autoBirthdayGreetingEnabled: true
-      };
-    }
-  });
+  const [activeTab, setActiveTab] = useState('today');
 
   // Open windows hold an ID, so they always show the member's current record.
   const [detailId, setDetailId] = useState(null);
@@ -247,7 +189,7 @@ export const AppProvider = ({ children }) => {
       setEnquiryToJoin(null);
       [setMembers, setAttendance, setEvents, setOffers, setStaff, setWorkouts, setEnquiries].forEach(clear => clear([]));
       [setDetailId, setChatId, setRenewId, setEditId].forEach(close => close(null));
-      setActiveTab('dashboard');
+      setActiveTab('today');
     };
   }, [userId]);
 
@@ -268,9 +210,6 @@ export const AppProvider = ({ children }) => {
   // ==========================================
   // CLOUD DATA
   // ==========================================
-  const [cloudSyncStatus, setCloudSyncStatus] = useState(isSupabaseConfigured ? 'connecting' : 'offline');
-  const [isCloudModalOpen, setIsCloudModalOpen] = useState(false);
-  const [isSyncing, setIsSyncing] = useState(false);
   const signedInId = currentUser?.id;
 
   const loadCloudData = useCallback(async () => {
@@ -284,7 +223,6 @@ export const AppProvider = ({ children }) => {
         if (data.length < 1000) return { data: rows };
       }
     };
-    setCloudSyncStatus('syncing');
     const results = await Promise.all([
       all('members', 'created_at', false),
       all('attendance', 'created_at', false),
@@ -296,7 +234,6 @@ export const AppProvider = ({ children }) => {
     ]);
     const failed = results.find(r => r.error);
     if (failed) {
-      setCloudSyncStatus('error');
       showToast(explain(failed.error), 'Could Not Load Records', 'warning');
       return null;
     }
@@ -316,7 +253,6 @@ export const AppProvider = ({ children }) => {
       setStaff(data[4].map(mapStaffFromDb));
       setWorkouts(data[5].map(mapWorkoutFromDb));
       setEnquiries(data[6]);
-      setCloudSyncStatus('connected');
     };
     refresh();
 
@@ -365,47 +301,6 @@ export const AppProvider = ({ children }) => {
     if (!await save(supabase.from('members').update(row).eq('id', next.id).select('id'))) return false;
     setMembers(prev => prev.map(m => (m.id === next.id ? { ...next, communicationHistory: m.communicationHistory } : m)));
     return true;
-  };
-
-  // Records that older versions left only in this browser
-  const [deviceData, setDeviceData] = useState(readDeviceData);
-  const devicePlan = useMemo(() => {
-    if (cloudSyncStatus !== 'connected') return null;
-    const sample = new Set(['evt-01', 'evt-02', 'evt-03', 'off-01', 'off-02', 'off-03']); // came with older versions
-    const missing = (local, cloud) => local.filter(x => !sample.has(x.id) && !cloud.some(c => c.id === x.id));
-    const plan = planDeviceUpload(deviceData, { members, attendance });
-    return { ...plan, events: missing(deviceData.events, events), offers: missing(deviceData.offers, offers) };
-  }, [deviceData, cloudSyncStatus, members, attendance, events, offers]);
-
-  const uploadDeviceData = async () => {
-    if (!devicePlan || isSyncing) return;
-    setIsSyncing(true);
-    try {
-      const jobs = [
-        ['members', devicePlan.members.map(mapMemberToDb)],
-        ['attendance', devicePlan.attendance.map(mapAttendanceToDb)],
-        ['events', devicePlan.events.map(e => mapEventToDb({ ...e, attendees: (e.attendees || []).map(id => devicePlan.idMap.get(id) || id) }))],
-        ['offers', devicePlan.offers.map(mapOfferToDb)]
-      ];
-      for (const [table, rows] of jobs) {
-        if (rows.length && !await save(supabase.from(table).insert(rows).select('id'))) return;
-      }
-      const data = await loadCloudData();
-      if (!data) return;
-      setMembers(data[0].map(mapMemberFromDb));
-      setAttendance(data[1].map(mapAttendanceFromDb));
-      setEvents(data[2].map(mapEventFromDb));
-      setOffers(data[3].map(mapOfferFromDb));
-      setCloudSyncStatus('connected');
-      showToast(`${devicePlan.members.length} members and ${devicePlan.attendance.length} visits uploaded.`, 'Upload Complete', 'gold');
-    } finally {
-      setIsSyncing(false);
-    }
-  };
-
-  const clearDeviceData = () => {
-    Object.values(DEVICE_KEYS).forEach(key => localStorage.removeItem(key));
-    setDeviceData(readDeviceData());
   };
 
   // ==========================================
@@ -467,6 +362,7 @@ export const AppProvider = ({ children }) => {
     const target = findMember(id);
     if (!await save(supabase.from('members').delete().eq('id', id).select('id'))) return false;
     setMembers(prev => prev.filter(m => m.id !== id));
+    [setDetailId, setChatId, setRenewId, setEditId].forEach(close => close(null));
     setAttendance(prev => prev.filter(a => a.memberId !== id));
     setWorkouts(prev => prev.filter(w => w.memberId !== id));
     setEvents(prev => prev.map(e => {
@@ -517,59 +413,8 @@ export const AppProvider = ({ children }) => {
     const member = findMember(memberId);
     if (!member) return false;
     if (!await logMessages([{ member, message: buildMessage(member, messageType, messageText, `Message sent to ${member.name}: "${messageText.substring(0, 40)}..."`) }])) return false;
-    showToast(`Message for ${member.name} saved to their history.`, 'Message Logged', 'gold');
+    showToast(`Message for ${member.name} saved in their history.`, 'WhatsApp opened', 'gold');
     return true;
-  };
-
-  const runDailyExpiryScan = async () => {
-    const today = todayStr();
-    const alerts = {
-      7: ['Expiry Reminder (7 Days)', m => `Namaste ${m.name}! Your Som YOGYM ${m.program} pass will expire in 7 days on ${formatDateDMY(m.endDate)}. Renew early to secure your trainer slot. Front Desk: +91 ${SYSTEM_CONFIG.businessPhone}`],
-      3: ['Expiry Reminder (3 Days)', m => `Important: Only 3 days left on your Som YOGYM plan (${formatDateDMY(m.endDate)}). Don't break your training habit! Reply to renew with Master Som.`],
-      0: ['Expiry Day Final Alert', m => `Dear ${m.name}, today (${formatDateDMY(m.endDate)}) is the final day of your active Som YOGYM pass. Stop by the desk or reply to continue seamlessly!`]
-    };
-    const birthday = ['Birthday Greetings', m => `Happy Birthday ${m.name}! Wishing you radiant health, strength, and inner calm from the entire family at Som YOGYM - The Bench Of Fitness!`];
-    const entries = [];
-    let birthdays = 0;
-    members.forEach(m => {
-      const isBirthday = Boolean(m.dateOfBirth) && m.dateOfBirth.slice(5) === today.slice(5);
-      const due = [isBirthday && birthday, !m.isFrozen && alerts[calculateDaysRemaining(m.endDate, today)]].filter(Boolean)
-        // Running the scan twice in a day must not repeat a message.
-        .filter(([type]) => !m.communicationHistory.some(x => x.type === type && todayStr(new Date(x.timestamp)) === today));
-      due.forEach(([type, text]) => {
-        if (type === birthday[0]) birthdays++;
-        entries.push({ member: m, message: buildMessage(m, type, text(m), `Automated Scan: ${m.name} -> ${type}`) });
-      });
-    });
-    // One message per member per save, so nobody with two loses one.
-    const rounds = [entries.filter((e, i) => entries.findIndex(x => x.member.id === e.member.id) === i)];
-    rounds.push(entries.filter(e => !rounds[0].includes(e)));
-    for (const round of rounds) if (!await logMessages(round)) return;
-    showToast(entries.length ? `${entries.length - birthdays} expiry notices and ${birthdays} birthday wishes logged.` : 'Nothing new to log today.', 'Expiry Scan Complete', 'blue');
-  };
-
-  const dispatchBroadcast = async (targetAudience, messageText, title = 'Announcement') => {
-    if (!messageText?.trim()) {
-      showToast('This has no message text to send yet.', 'Nothing Sent', 'warning');
-      return 0;
-    }
-    const inAudience = {
-      active: m => computeLifecycleStatus(m) === 'Active',
-      expiring_soon: m => ['Expiring Soon', 'Expiring Today'].includes(computeLifecycleStatus(m)),
-      expired: m => ['Expired', 'Grace Period'].includes(computeLifecycleStatus(m)),
-      gym: m => m.program === 'Gym',
-      yoga: m => m.program === 'Yoga',
-      hybrid: m => m.program === 'Hybrid'
-    }[targetAudience] || (() => true);
-    const recipients = members.filter(inAudience);
-    if (!recipients.length) {
-      showToast('No members match this audience.', 'Nothing Sent', 'warning');
-      return 0;
-    }
-    const ok = await logMessages(recipients.map(m => ({ member: m, message: buildMessage(m, `Mass Broadcast: ${title}`, fillTemplate(messageText, m), `Broadcast sent to ${recipients.length} members`) })));
-    if (!ok) return 0;
-    showToast(`Broadcast logged for ${recipients.length} members.`, 'Broadcast Logged', 'gold');
-    return recipients.length;
   };
 
   // ==========================================
@@ -649,7 +494,7 @@ export const AppProvider = ({ children }) => {
     };
     if (!await save(supabase.from('staff').insert(mapStaffToDb(newStaff)))) return null;
     setStaff(prev => upsertRow(prev, newStaff, true));
-    showToast(`${newStaff.name} added. They can now choose "First time here?" on the sign-in page.`, 'Staff Added', 'blue');
+    showToast(`${newStaff.name} added. They can now use "First time here?" on the sign-in page.`, 'Staff Added', 'blue');
     return newStaff;
   };
 
@@ -668,7 +513,7 @@ export const AppProvider = ({ children }) => {
   // ==========================================
   // ATTENDANCE
   // ==========================================
-  const checkInMember = async (memberId, customBatch = null, sendWhatsApp = true) => {
+  const checkInMember = async (memberId) => {
     const member = findMember(memberId);
     if (!member) return false;
     const today = todayStr();
@@ -689,7 +534,7 @@ export const AppProvider = ({ children }) => {
       memberName: member.name,
       phone: member.phone,
       program: member.program,
-      batchTime: customBatch || member.batchTime,
+      batchTime: member.batchTime,
       trainer: member.trainerAssigned,
       date: today,
       checkInTime: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
@@ -699,12 +544,7 @@ export const AppProvider = ({ children }) => {
     };
     if (!await save(supabase.from('attendance').insert(mapAttendanceToDb(record)))) return false;
     setAttendance(prev => upsertRow(prev, record));
-    if (sendWhatsApp) {
-      await logMessages([{ member, message: buildMessage(member, 'Workout Check-In & Streak',
-        `🔥 Great workout today at Som YOGYM, ${member.name}! Your attendance streak is now ${record.streak} session${record.streak > 1 ? 's' : ''}. Keep up the iron discipline! - Master Som`,
-        `Check-in: ${member.name} (${member.program}) - Streak ${record.streak}`) }]);
-    }
-    showToast(`Checked in ${member.name}! Streak: ${record.streak} 🔥`, 'Check-In Successful', 'blue');
+    showToast(`${member.name} is in.`, 'Checked in', 'blue');
     return true;
   };
 
@@ -770,7 +610,6 @@ export const AppProvider = ({ children }) => {
       members,
       events,
       offers,
-      templates: WHATSAPP_TEMPLATES,
       staff,
       addStaff,
       removeStaff,
@@ -792,8 +631,6 @@ export const AppProvider = ({ children }) => {
       currentRole,
       activeTab,
       setActiveTab,
-      apiConfig,
-      setApiConfig,
       toast,
       showToast,
       // Authentication & Staff Session
@@ -807,14 +644,6 @@ export const AppProvider = ({ children }) => {
       logout,
       // Cloud Supabase State
       isSupabaseConfigured,
-      cloudSyncStatus,
-      isSyncing,
-      deviceData,
-      devicePlan,
-      uploadDeviceData,
-      clearDeviceData,
-      isCloudModalOpen,
-      setIsCloudModalOpen,
       // Modals / Drawers
       selectedMemberForDetail: findMember(detailId),
       setSelectedMemberForDetail: (m) => setDetailId(m?.id || null),
@@ -831,8 +660,6 @@ export const AppProvider = ({ children }) => {
       renewSubscription,
       toggleFreezeSubscription,
       sendDirectWhatsAppMessage,
-      runDailyExpiryScan,
-      dispatchBroadcast,
       addEvent,
       addOffer,
       formatDateDMY,

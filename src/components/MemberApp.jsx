@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { Check, LogOut } from 'lucide-react';
-import { useApp, calculateDaysRemaining, computeLifecycleStatus, formatDateWord } from '../context/AppContext';
+import { useApp, calculateDaysRemaining, formatDateWord } from '../context/AppContext';
 import { todayStr, addDays } from '../lib/membership';
 import { nextSession, finishedExercises, progressPoints } from '../lib/workouts';
 import { ProgressChart } from './Charts';
 import { WorkoutList } from './WorkoutList';
-import { CardTitle, Line } from './PageHeader';
+import { CardTitle, Line, PlanBadge } from './PageHeader';
 
 const Logger = ({ program, workouts, onSave }) => {
   const [draft, setDraft] = useState(() => nextSession(program, workouts));
@@ -73,7 +73,6 @@ export const MemberApp = () => {
   const { member, visits, workouts, events, offers, messages } = memberApp;
   const [picked, setPicked] = useState('');
   const today = todayStr();
-  const status = computeLifecycleStatus(member);
   const days = calculateDaysRemaining(member.endDate);
   const active = !member.isFrozen && days >= 0 && member.startDate <= today;
   const inside = visits.find(v => v.date === today && !v.checkedOutAt);
@@ -92,7 +91,7 @@ export const MemberApp = () => {
 
       <section className="card">
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
-          <CardTitle>{member.program}, {member.planDuration}</CardTitle><span className="badge badge-blue" style={{ height: 'fit-content' }}>{status}</span>
+          <CardTitle>{member.program}, {member.planDuration}</CardTitle><span className="fit"><PlanBadge member={member} /></span>
         </div>
         <Line label="Valid until">{formatDateWord(member.endDate)}</Line>
         <Line label="Right now">{inside ? `Checked in since ${inside.checkInTime}` : 'Not checked in'}</Line>
